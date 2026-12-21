@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "156"
+APP_VERSION = "157"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1027,7 +1027,19 @@ def ui_size_saved():
     # 아직 못 쟀으면 모니터 해상도로: 가로 1920 이하(FHD) → 게임 글자 큼 / 2560(QHD) 이상 → 보통
     try:
         if sys.platform == "win32":
-            return "큼" if ctypes.windll.user32.GetSystemMetrics(0) <= 2000 else "보통"
+            w = ctypes.windll.user32.GetSystemMetrics(0)
+            try:
+                # 모니터 여러 개면 통장 창이 있는 모니터 기준
+                v = open(os.path.join(BASE_DIR, "받는창위치.txt"), encoding="utf-8").read().strip().split(",")
+                px, py = int(v[0]) + 200, int(v[1]) + 100
+                with mss.mss() as sc:
+                    m = next((m for m in sc.monitors[1:] if m["left"] <= px < m["left"] + m["width"]
+                              and m["top"] <= py < m["top"] + m["height"]), None)
+                if m:
+                    w = m["width"]
+            except Exception:
+                pass
+            return "큼" if w <= 2000 else "보통"
     except Exception:
         pass
     return ""
@@ -5689,6 +5701,22 @@ class ImageMacroApp:
             pass
         return False
 
+    def _game_monitor(self, mons, recv_h=None):
+        """게임을 돌릴 모니터: 통장(받는 캐릭터) 창이 있는 모니터 (없으면 None)"""
+        try:
+            pt = None
+            if recv_h:
+                r = self._win_rect(recv_h)
+                if r:
+                    pt = ((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
+            if pt is None:
+                v = open(os.path.join(BASE_DIR, "받는창위치.txt"), encoding="utf-8").read().strip().split(",")
+                pt = (int(v[0]) + 200, int(v[1]) + 100)
+            return next((m for m in mons if m["left"] <= pt[0] < m["left"] + m["width"]
+                         and m["top"] <= pt[1] < m["top"] + m["height"]), None)
+        except Exception:
+            return None
+
     def layout_setup(self):
         """[화면 세팅] 받는 캐릭터 창 → 왼쪽 위, 본캐('악몽') 창 → 오른쪽 아래, 접속기 → 오른쪽 위,
         큰 창은 800x450으로 줄임. 새 게임 창 자리는 실행할 때 매크로가 알아서 옮김."""
@@ -5717,8 +5745,7 @@ class ImageMacroApp:
                     mons = sc.monitors[1:]
                 prim = next((m for m in mons if m["left"] <= 0 < m["left"] + m["width"]
                              and m["top"] <= 0 < m["top"] + m["height"]), mons[0])
-                ml, mt, mw, mh = prim["left"], prim["top"], prim["width"], prim["height"]
-                wb = self._work_bottom(ml + mw // 2, mt + mh // 2) or (mt + mh - 48)
+
                 def _gamelike(h):
                     r = self._win_rect(h)        # 게임 창은 가로가 더 김 (접속기는 세로로 김)
                     return bool(r) and (r[2] - r[0]) > (r[3] - r[1]) and (r[2] - r[0]) >= 600
@@ -5732,6 +5759,13 @@ class ImageMacroApp:
                     recvs.sort(key=lambda h: (self._win_rect(h) or (9999, 9999))[0] + (self._win_rect(h) or (9999, 9999))[1])
                 todo = [("받는 캐릭터", recvs[0])] if recvs else []
                 todo += [("본캐", h) for h in mains[:1]]
+                # 모니터가 여러 개면 → 통장 창이 있는 모니터에 세팅 (없으면 주 모니터)
+                gm = (self._game_monitor(mons, recvs[0]) if recvs else None) or prim
+                ml, mt, mw, mh = gm["left"], gm["top"], gm["width"], gm["height"]
+                wb = self._work_bottom(ml + mw // 2, mt + mh // 2) or (mt + mh - 48)
+                if len(mons) > 1:
+                    L(f"모니터 {len(mons)}개 → 통장 창이 있는 모니터({mw}x{mh})에 세팅" if gm is not prim
+                      else f"모니터 {len(mons)}개 → 주 모니터({mw}x{mh})에 세팅 (다른 모니터에서 하려면 통장 창을 그 모니터로 옮기고 다시)")
                 # 1) 해상도 800x450
                 for nm, h in todo:
                     if self.stop_flag.is_set():
@@ -5892,8 +5926,11 @@ class ImageMacroApp:
         except Exception:
             return False
         cx, cy = (L + R) / 2, (T + B) / 2
-        mon = next((m for m in mons if m["left"] <= cx < m["left"] + m["width"]
-                    and m["top"] <= cy < m["top"] + m["height"]), None)
+        # 통장 창이 있는 모니터로 (모니터 여러 개일 때 새 창이 다른 모니터에 떠도)
+        mon = self._game_monitor(mons) if len(mons) > 1 else None
+        if mon is None:
+            mon = next((m for m in mons if m["left"] <= cx < m["left"] + m["width"]
+                        and m["top"] <= cy < m["top"] + m["height"]), None)
         if mon is None:
             mon = min(mons, key=lambda m: (m["left"] + m["width"] / 2 - cx) ** 2 + (m["top"] + m["height"] / 2 - cy) ** 2)
         H = B - T
