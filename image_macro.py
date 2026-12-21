@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "175"
+APP_VERSION = "176"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -5644,6 +5644,19 @@ class ImageMacroApp:
                 last_place = time.perf_counter()
                 place_tries += 1
                 rc0 = self._new_client_rect()
+                if rc0 and s.get("fix_res") and not fixed_res and DIST:
+                    # 배포판: 새 창은 크기와 상관없이 무조건 해상도 800x450으로 한 번 맞춤
+                    fixed_res = True
+                    def _lg1(m):
+                        try:
+                            with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                                f.write(time.strftime("%H:%M:%S ") + m + "\n")
+                        except Exception:
+                            pass
+                    _lg1(f"새 게임 창 → 해상도 800x450으로 맞추기 (지금 창 가로 {rc0[2] - rc0[0]})")
+                    self._ensure_1280(_lg1, force=True)
+                    self._close_res_panel()
+                    rc0 = self._new_client_rect()
                 if rc0 and not res_wrong(rc0[2] - rc0[0]):
                     def _lg0(m):
                         try:
@@ -6040,7 +6053,7 @@ class ImageMacroApp:
             self.ui(show)
         threading.Thread(target=work, daemon=True).start()
 
-    def _ensure_1280(self, log=None):
+    def _ensure_1280(self, log=None, force=False):
         """새 게임 창이 1280x720보다 크면 직접 해상도를 바꿈:
         (판이 열려 있으면 바로) ≡ → 게임 해상도 → 1280x720 → 3초 → 저장 → 판 닫힐 때까지 확인"""
         def L(m):
@@ -6062,13 +6075,22 @@ class ImageMacroApp:
                     x, y, _ = find_best_for_window(t, 0.72, rect, None, strict=True)
                 else:
                     x, y, _ = find_on_screen(t, thr)
+                    if x is None:
+                        # 창 크기에 따라 설정판 글자 크기가 다를 수 있음 → 여러 크기로
+                        for _k in (0.8, 1.1, 1.25, 0.9):
+                            x, y, _ = find_on_screen(cv2.resize(t, None, fx=_k, fy=_k), thr)
+                            if x is not None:
+                                break
                 if x is not None:
                     return x, y
                 time.sleep(0.3)
             return None
-        for attempt in range(2):
+        for attempt in range(3):
             rc = self._new_client_rect()
-            if not rc or not res_wrong(rc[2] - rc[0]):
+            if not rc:
+                L("해상도 바꾸기: 새 게임 창을 못 찾음")
+                return False
+            if not res_wrong(rc[2] - rc[0]) and not (force and attempt == 0):
                 return True
             if find_on_screen(T["cancel"], 0.9)[0] is None:          # 판이 닫혀 있으면 ≡부터
                 L(f"해상도 바꾸기 {attempt + 1}번째: ≡ → 게임 해상도")
@@ -6076,14 +6098,19 @@ class ImageMacroApp:
                 time.sleep(0.5)
                 p = wait_find(T["menu"], rect=(rc[0] - 10, rc[1] - 10, rc[2] + 10, rc[3] + 10))
                 if not p:
+                    L("  → 제목줄 ≡ 를 못 찾음 (다시)")
                     continue
                 self._click(*p, 1)
                 p = wait_find(T["res"])
                 if not p:
+                    L("  → '게임 해상도' 메뉴를 못 찾음 (다시)")
+                    self._close_res_panel()
                     continue
                 self._click(*p, 1)
             p = wait_find(T["r1280"])
             if not p:
+                L("  → '800x450' 칸을 못 찾음 (다시)")
+                self._close_res_panel()
                 continue
             self._click(*p, 1)
             L("800x450 선택 → 3초 뒤 저장 (저장이 없으면 그냥 넘어감)")
@@ -6096,6 +6123,10 @@ class ImageMacroApp:
             while time.perf_counter() < end and find_on_screen(T["cancel"], 0.9)[0] is not None:
                 time.sleep(0.3)
             time.sleep(2.0)                                           # 창 크기 바뀔 시간
+            rc = self._new_client_rect()
+            if rc and not res_wrong(rc[2] - rc[0]):
+                L(f"  → 해상도 800x450 됨 (창 가로 {rc[2] - rc[0]})")
+                return True
         rc = self._new_client_rect()
         return bool(rc) and not res_wrong(rc[2] - rc[0])
 
