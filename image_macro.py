@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "142"
+APP_VERSION = "143"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -6570,10 +6570,34 @@ class ImageMacroApp:
             if tip:
                 ttk.Label(f, text="      → " + tip, foreground="#d63031", wraplength=560, justify="left").pack(anchor="w")
         bad = sum(1 for m, _, _ in res if m == "❌")
-        ttk.Label(f, text=("모두 준비됨! 매크로 창에서 [실행] 하세요." if bad == 0 else f"❌ {bad}개를 고쳐 주세요.")
+        ttk.Label(f, text=("모두 준비됨! [✅ 세팅 완료] 를 누르세요." if bad == 0 else f"❌ {bad}개를 고쳐 주세요.")
                   + "\n⚠ 는 지금 화면에 안 보여서 확인을 못 한 것 (통장·이름이 보이는 화면에서 다시 확인)",
                   foreground="#0b5394", justify="left").pack(anchor="w", pady=(8, 0))
-        ttk.Button(f, text="다시 확인", command=lambda: (w.destroy(), self._check_setup())).pack(pady=(8, 0))
+        bf = ttk.Frame(f)
+        bf.pack(pady=(8, 0))
+        ttk.Button(bf, text="다시 확인", command=lambda: (w.destroy(), self._check_setup())).pack(side="left", padx=4)
+
+        def done():
+            try:
+                with open(os.path.join(BASE_DIR, "세팅완료.txt"), "w", encoding="utf-8") as ff:
+                    ff.write(time.strftime("%Y-%m-%d %H:%M:%S"))
+            except Exception:
+                pass
+            w.destroy()
+            sw = getattr(self, "_setup_win", None)
+            if sw is not None:
+                try:
+                    sw.destroy()
+                except Exception:
+                    pass
+                self._setup_win = None
+            self.set_status("✅ 세팅 완료 — [실행 (F10)] 을 누르면 시작합니다", "#55efc4")
+            messagebox.showinfo("세팅 완료", "세팅이 끝났습니다.\n매크로 창에서 [실행 (F10)] 을 누르세요.\n"
+                                "(설정을 바꾸려면 언제든 [⚙ 처음 설정])", parent=self.root)
+        if bad == 0:
+            ttk.Button(bf, text="✅ 세팅 완료", command=done).pack(side="left", padx=4)
+        else:
+            ttk.Label(bf, text="(❌ 를 다 고치면 [세팅 완료] 버튼이 생겨요)", foreground="#888").pack(side="left", padx=4)
 
     def _refresh_setup(self):
         try:
