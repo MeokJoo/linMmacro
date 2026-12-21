@@ -201,7 +201,7 @@
   },
   {
    "type": "sleep",
-   "seconds": 8.0,
+   "seconds": 4.0,
    "memo": "입장 후 화면 뜰 때까지"
   },
   {
@@ -314,6 +314,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -343,7 +351,16 @@
        "offset_y": -37
       },
       "target": null,
-      "unless": [],
+      "unless": [
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
       "use_click_at": false,
       "click_at": null,
       "hold_key": "",
@@ -796,6 +813,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -826,7 +851,16 @@
        "offset_y": 0
       },
       "target": null,
-      "unless": [],
+      "unless": [
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
       "use_click_at": false,
       "click_at": null,
       "hold_key": "",
@@ -913,6 +947,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -984,6 +1026,14 @@
        },
        {
         "image": "마_거래링.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
         "threshold": 0.85,
         "pos": null,
         "radius": 0,
@@ -1074,6 +1124,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -1154,6 +1212,14 @@
        {
         "image": "s2_거래글자.png",
         "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -1270,6 +1336,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -1354,6 +1428,14 @@
        },
        {
         "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
         "threshold": 0.85,
         "pos": null,
         "radius": 0,
@@ -1450,6 +1532,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -1522,6 +1612,14 @@
        },
        {
         "image": "마_메뉴X.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
         "threshold": 0.85,
         "pos": null,
         "radius": 0,
@@ -1631,6 +1729,14 @@
        },
        {
         "image": "마_메뉴X.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
         "threshold": 0.85,
         "pos": null,
         "radius": 0,
@@ -1747,6 +1853,14 @@
        },
        {
         "image": "마_메뉴X.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
         "threshold": 0.85,
         "pos": null,
         "radius": 0,
@@ -1956,7 +2070,16 @@
        "offset_y": 0
       },
       "target": null,
-      "unless": [],
+      "unless": [
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
       "use_click_at": false,
       "click_at": null,
       "hold_key": "",
@@ -1991,6 +2114,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -2020,7 +2151,16 @@
        "offset_y": -1
       },
       "target": null,
-      "unless": [],
+      "unless": [
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
       "use_click_at": false,
       "click_at": null,
       "hold_key": "",
@@ -2149,6 +2289,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -2178,7 +2326,16 @@
        "offset_y": 0
       },
       "target": null,
-      "unless": [],
+      "unless": [
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
       "use_click_at": false,
       "click_at": null,
       "hold_key": "esc",
@@ -2223,6 +2380,14 @@
        },
        {
         "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
         "threshold": 0.85,
         "pos": null,
         "radius": 0,
@@ -2275,6 +2440,14 @@
        },
        {
         "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
         "threshold": 0.85,
         "pos": null,
         "radius": 0,
@@ -2362,6 +2535,14 @@
          633,
          419
         ]
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -2444,6 +2625,14 @@
          633,
          419
         ]
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -2621,6 +2810,14 @@
        {
         "image": "s2_거래글자2.png",
         "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -2807,6 +3004,14 @@
          140,
          200
         ]
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -2990,6 +3195,14 @@
          140,
          200
         ]
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -3172,6 +3385,14 @@
          140,
          200
         ]
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -3352,6 +3573,14 @@
          140,
          200
         ]
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -3393,6 +3622,14 @@
       "unless": [
        {
         "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
         "threshold": 0.85,
         "pos": null,
         "radius": 0,
@@ -3453,6 +3690,14 @@
       "unless": [
        {
         "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
         "threshold": 0.85,
         "pos": null,
         "radius": 0,
@@ -3602,6 +3847,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -3710,7 +3963,16 @@
        "offset_x": 147,
        "offset_y": -325
       },
-      "unless": [],
+      "unless": [
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
       "use_click_at": false,
       "click_at": null,
       "hold_key": null,
@@ -4092,6 +4354,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -4173,6 +4443,14 @@
          633,
          419
         ]
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -4255,6 +4533,14 @@
          633,
          419
         ]
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -4301,6 +4587,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -4330,7 +4624,16 @@
        "offset_y": 0
       },
       "target": null,
-      "unless": [],
+      "unless": [
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
       "use_click_at": false,
       "click_at": null,
       "hold_key": "",
@@ -4366,6 +4669,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -4388,7 +4699,16 @@
       "memo": "우편함 끝 → 닫기",
       "when": null,
       "target": null,
-      "unless": [],
+      "unless": [
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
       "use_click_at": false,
       "click_at": null,
       "hold_key": "esc",
@@ -4410,7 +4730,16 @@
       "memo": "우편함 끝 → 닫기",
       "when": null,
       "target": null,
-      "unless": [],
+      "unless": [
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
       "use_click_at": false,
       "click_at": null,
       "hold_key": "esc",
@@ -4459,6 +4788,14 @@
          633,
          419
         ]
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -4490,7 +4827,16 @@
        "offset_x": 319,
        "offset_y": 271
       },
-      "unless": [],
+      "unless": [
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
       "use_click_at": false,
       "click_at": null,
       "hold_key": "",
@@ -4596,6 +4942,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -4706,6 +5060,14 @@
        {
         "image": "s2_거래글자2.png",
         "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -4824,6 +5186,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -4933,6 +5303,14 @@
        {
         "image": "s2_거래글자2.png",
         "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
         "pos": null,
         "radius": 0,
         "offset_x": 0,

@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "146"
+APP_VERSION = "147"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -150,6 +150,9 @@ def lap_transform_steps(steps):
             r["also_grace"] = float(recv.get("also_grace", 8))
         for kk in ("when", "target", "also", "pause_need"):
             spec(r.get(kk))
+        if r.get("unless"):
+            # 노트북은 지저성 지도 이동을 안 씀 → 지도 그림 확인은 빼서 빠르게
+            r["unless"] = [u for u in r["unless"] if not str(u.get("image", "")).startswith("지_")]
         for _sp in [r.get("when"), r.get("target")] + list(r.get("unless") or []):
             if isinstance(_sp, dict) and _sp.get("image") in (recv.get("images") or []):
                 # 받는 캐릭터 이름: 게임 화면 전체에서 찾되, 아래 채팅 글자 칸은 지우고 찾음 (채팅에 같은 이름이 떠도 안 누름)
@@ -2698,6 +2701,19 @@ class ImageMacroApp:
                     new_box = {"left": int(L), "top": int(T), "width": int(R_ - L), "height": int(B_ - T)}
                     if new_box != roi["box"]:
                         log(f"게임 창 찾음: {new_box}")
+                        if not LAPTOP and sys.platform == "win32" and not getattr(self, "_dpi_warned", False):
+                            # 게임 창이 있는 모니터의 화면 배율 (100%가 아니면 그림이 안 맞음)
+                            try:
+                                import ctypes.wintypes
+                                _pt = ctypes.wintypes.POINT(int(cx), int(cy))
+                                _hm = ctypes.windll.user32.MonitorFromPoint(_pt, 2)
+                                _dx, _dy = ctypes.c_uint(), ctypes.c_uint()
+                                ctypes.windll.shcore.GetDpiForMonitor(_hm, 0, ctypes.byref(_dx), ctypes.byref(_dy))
+                                if _dx.value and _dx.value != 96:
+                                    self._dpi_warned = True
+                                    log(f"⚠ 게임 창이 있는 모니터의 화면 배율이 {round(_dx.value / 96 * 100)}% → 100%로 바꿔야 그림을 찾을 수 있어요")
+                            except Exception:
+                                pass
                     roi["box"] = new_box
                 else:
                     if roi["box"] is not None:
@@ -3605,6 +3621,28 @@ class ImageMacroApp:
     def start(self, from_index=0, resume_acc=None):
         if self.running:
             return
+        if DIST and sys.platform == "win32" and not getattr(self, "_dpi_ok_asked", False):
+            try:
+                _bad = []
+                import ctypes.wintypes as _wt
+
+                @ctypes.WINFUNCTYPE(_wt.BOOL, _wt.HANDLE, _wt.HDC, ctypes.POINTER(_wt.RECT), _wt.LPARAM)
+                def _mcb(hm, _hdc, _rc, _l):
+                    _dx, _dy = ctypes.c_uint(), ctypes.c_uint()
+                    ctypes.windll.shcore.GetDpiForMonitor(hm, 0, ctypes.byref(_dx), ctypes.byref(_dy))
+                    if _dx.value and _dx.value != 96:
+                        _bad.append(round(_dx.value / 96 * 100))
+                    return True
+                ctypes.windll.user32.EnumDisplayMonitors(None, None, _mcb, 0)
+                if _bad:
+                    self._dpi_ok_asked = True
+                    if not messagebox.askyesno("화면 배율", f"화면 배율이 100%가 아닌 모니터가 있어요 ({', '.join(str(b) + '%' for b in _bad)}).\n"
+                                               "게임 창이 그 모니터에 있으면 그림을 못 찾습니다.\n\n"
+                                               "바탕화면 오른쪽 클릭 → 디스플레이 설정 → 배율 100%\n"
+                                               "(모니터가 여러 개면 게임 띄울 모니터를 100%로)\n\n그래도 실행할까요?", parent=self.root):
+                        return
+            except Exception:
+                pass
         if DIST:
             ok, why, _ent = perm_info()
             if not ok:
@@ -4875,11 +4913,11 @@ class ImageMacroApp:
                 if not rc:
                     time.sleep(0.5)
                     continue
-                if _hud is not None and find_best_for_window(_hud, 0.95, rc, None, strict=True)[0] is not None:
+                if _hud is not None and find_best_for_window(_hud, 0.9, rc, None, strict=True)[0] is not None:
                     # 게임 화면이 잠깐 보였다가 애니메이션이 시작될 수 있음 → 4초 동안 계속 보여야 끝
                     if not _seen_hud:
                         _seen_hud = time.perf_counter()
-                    elif time.perf_counter() - _seen_hud >= float(s.get("stable", 4.0)):
+                    elif time.perf_counter() - _seen_hud >= float(s.get("stable", 2.5)):
                         break
                     time.sleep(0.4)
                     continue
@@ -4890,11 +4928,11 @@ class ImageMacroApp:
                 self._click(int(rc[0] + (rc[2] - rc[0]) * s["rel"][0]),
                             int(rc[1] + (rc[3] - rc[1]) * s["rel"][1]), 1)
                 _n += 1
-                self._wait(1.5)
+                self._wait(1.0)
             try:
                 with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
                     f.write(time.strftime("%H:%M:%S ") + f"입장 애니메이션 넘기기: {_n}번 클릭 → "
-                            + ("게임 화면 4초 유지 확인" if _seen_hud else "시간 다 됨 (다음으로)") + "\n")
+                            + ("게임 화면 유지 확인" if _seen_hud else "시간 다 됨 (다음으로)") + "\n")
             except Exception:
                 pass
             return True

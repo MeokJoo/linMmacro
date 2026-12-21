@@ -10492,6 +10492,14 @@
          "radius": 0,
          "offset_x": 0,
          "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -10522,7 +10530,16 @@
         "offset_y": -37
        },
        "target": null,
-       "unless": [],
+       "unless": [
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        }
+       ],
        "use_click_at": false,
        "click_at": null,
        "hold_key": "",
@@ -10602,6 +10619,14 @@
          "radius": 0,
          "offset_x": 0,
          "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -10647,6 +10672,14 @@
         },
         {
          "image": "규_이동확인문구.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
          "threshold": 0.85,
          "pos": null,
          "radius": 0,
@@ -10851,7 +10884,16 @@
         "offset_y": 0
        },
        "target": null,
-       "unless": [],
+       "unless": [
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        }
+       ],
        "use_click_at": false,
        "click_at": null,
        "hold_key": "",
@@ -10887,6 +10929,14 @@
          "radius": 0,
          "offset_x": 0,
          "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -10916,7 +10966,16 @@
         "offset_y": -1
        },
        "target": null,
-       "unless": [],
+       "unless": [
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        }
+       ],
        "use_click_at": false,
        "click_at": null,
        "hold_key": "",
@@ -11000,7 +11059,16 @@
         "offset_y": 68
        },
        "target": null,
-       "unless": [],
+       "unless": [
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        }
+       ],
        "use_click_at": false,
        "click_at": null,
        "hold_key": "",
@@ -11031,6 +11099,14 @@
        "unless": [
         {
          "image": "마_숫자판MAX.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
          "threshold": 0.85,
          "pos": null,
          "radius": 0,
@@ -11088,6 +11164,14 @@
         },
         {
          "image": "마_삭제확인.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
          "threshold": 0.85,
          "pos": null,
          "radius": 0,
@@ -11202,6 +11286,14 @@
           792,
           354
          ]
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -11311,6 +11403,14 @@
           792,
           354
          ]
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -11420,6 +11520,14 @@
          "radius": 0,
          "offset_x": 0,
          "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -11522,6 +11630,14 @@
           533,
           132
          ]
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -11913,6 +12029,14 @@
          "radius": 0,
          "offset_x": 0,
          "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -11990,6 +12114,14 @@
          "radius": 0,
          "offset_x": 0,
          "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -12062,6 +12194,14 @@
         },
         {
          "image": "마_메뉴X.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
          "threshold": 0.85,
          "pos": null,
          "radius": 0,
@@ -12172,6 +12312,14 @@
         },
         {
          "image": "마_메뉴X.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
          "threshold": 0.85,
          "pos": null,
          "radius": 0,
@@ -12288,6 +12436,14 @@
         },
         {
          "image": "마_메뉴X.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
          "threshold": 0.85,
          "pos": null,
          "radius": 0,
@@ -12501,6 +12657,14 @@
          "radius": 0,
          "offset_x": 0,
          "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -12704,6 +12868,14 @@
           140,
           200
          ]
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -12908,6 +13080,14 @@
           140,
           200
          ]
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -13111,6 +13291,14 @@
           140,
           200
          ]
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -13312,6 +13500,14 @@
           140,
           200
          ]
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -13379,6 +13575,14 @@
           25,
           true
          ]
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -13476,6 +13680,14 @@
          "radius": 0,
          "offset_x": 0,
          "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -13560,6 +13772,14 @@
         },
         {
          "image": "마_거래링.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
          "threshold": 0.85,
          "pos": null,
          "radius": 0,
@@ -13708,6 +13928,14 @@
          "radius": 0,
          "offset_x": 0,
          "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -13816,7 +14044,16 @@
         "offset_x": 147,
         "offset_y": -325
        },
-       "unless": [],
+       "unless": [
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        }
+       ],
        "use_click_at": false,
        "click_at": null,
        "hold_key": null,
@@ -14198,6 +14435,14 @@
          "radius": 0,
          "offset_x": 0,
          "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -14290,6 +14535,14 @@
          "radius": 0,
          "offset_x": 0,
          "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -14386,6 +14639,14 @@
         {
          "image": "s2_거래글자2.png",
          "threshold": 0.75,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
          "pos": null,
          "radius": 0,
          "offset_x": 0,
@@ -14490,6 +14751,14 @@
          "radius": 0,
          "offset_x": 0,
          "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "use_click_at": false,
@@ -14585,6 +14854,14 @@
         {
          "image": "s2_거래글자2.png",
          "threshold": 0.75,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        },
+        {
+         "image": "지_지도.png",
+         "threshold": 0.85,
          "pos": null,
          "radius": 0,
          "offset_x": 0,
