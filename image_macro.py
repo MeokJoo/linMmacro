@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "161"
+APP_VERSION = "162"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -5620,8 +5620,21 @@ class ImageMacroApp:
                         if ox2 is None:
                             continue                 # 잠깐 뒤 사라짐 → 다시 확인
                         self._activate_new_client()
-                        self._click(ox2, oy2, 1)      # 찾은 그 자리 클릭 (화면 터치)
-                        self._wait(0.5)
+                        # 터치가 안 먹으면(창 활성화에 먹힘 등) '화면을 터치해 주세요'가 사라질 때까지 다시 누름
+                        for _tt in range(5):
+                            self._click(ox2, oy2, 1)      # 찾은 그 자리 클릭 (화면 터치)
+                            gone = False
+                            for _w in range(6):
+                                if not self._wait(0.5):
+                                    return True
+                                if fos(ot, thr)[0] is None:
+                                    gone = True
+                                    break
+                            if gone:
+                                break
+                            p3 = fos(ot, thr)
+                            if p3[0] is not None:
+                                ox2, oy2 = p3[0], p3[1]
                     return True
             x = ey = None
             k, best = 1.0, -1.0
@@ -6058,6 +6071,10 @@ class ImageMacroApp:
                  ("아래쪽 오른쪽", ml + mw - W, by), ("아래쪽 왼쪽", ml, by)]
         # 왼쪽 아래가 1순위 (겹치면 그때만 다른 자리) — 데스크탑도 같음
         cands.sort(key=lambda c: c[0] != "아래쪽 왼쪽")
+        if DIST:
+            # 배포판: 게임 모니터 왼쪽 아래로 고정 (다른 창과 겹쳐도 그 자리)
+            cands = cands[:1]
+            others = []
         # 다른 리니지M 창(ewfw·본캐)과 안 겹치는 자리 중 첫 번째 (화면이 작은 노트북용) / 다 겹치면 제일 덜 겹치는 곳
         free = [c for c in cands if ov(c[1], c[2]) == 0]
         where, tx, ty = free[0] if free else min(cands, key=lambda c: ov(c[1], c[2]))
