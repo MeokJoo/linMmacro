@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "150"
+APP_VERSION = "151"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -153,6 +153,13 @@ def lap_transform_steps(steps):
             r["also"] = {"image": recv["also_img"], "threshold": float(recv.get("also_thr", 0.75)),
                          "pos": None, "radius": 0, "offset_x": 0, "offset_y": 0}
             r["also_grace"] = float(recv.get("also_grace", 8))
+        if DIST and r.get("teleport") and isinstance(r.get("when"), dict) \
+                and r["when"].get("image") == "지_지도제목지저성.png":
+            r["when"]["threshold"] = 0.8      # 큰 화면에선 일치도가 0.88 정도
+        if DIST and "빙글빙글" in str(r.get("memo", "")) and not r.get("need"):
+            # 통장 찾아 빙글빙글 도는 건 지저성 마을에 도착한 뒤에만 (지도 이동 중엔 안 걸음)
+            r["need"] = {"image": "지_지저성마을지역.png", "threshold": 0.8, "pos": None, "radius": 0,
+                         "offset_x": 0, "offset_y": 0}
         for kk in ("when", "target", "also", "pause_need"):
             spec(r.get(kk))
         if DIST and r.get("unless"):
@@ -944,7 +951,8 @@ TELE_IMGS = ("지_지저성마을지역.png", "지_목록지저성.png", "지_�
 
 def big_tele_ready():
     """배포판 큰 글자 화면: 큰 화면용 지도 그림이 다 있으면 지저성 지도 이동도 함"""
-    return DIST and all(os.path.isfile(os.path.join(IMG_DIR_LAP, n)) for n in TELE_IMGS)
+    # 지도 화면은 큰 글자 PC도 크기가 같음 → 지도 그림은 PC 것 그대로, '지저성 마을' 지역 글자만 큰 화면용
+    return DIST and os.path.isfile(os.path.join(IMG_DIR_LAP, "지_지저성마을지역.png"))
 
 
 def ui_size_saved():
