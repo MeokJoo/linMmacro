@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "163"
+APP_VERSION = "164"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -5608,6 +5608,7 @@ class ImageMacroApp:
                         continue
                     if rc_[2] - rc_[0] > s["max_width"]:
                         too_big = rc_          # 아주 큼(1280 등) → 해상도 실패로 봄 / 조금 큰 건 그대로 진행
+            touch_retry = False
             oks = [] if too_big else [ok_tpl] + [templates.get(n) if templates.get(n) is not None else
                               (imread_gray(img_path(n)) if img_exists(n) else None) for n in s.get("ok_more", [])]
             for kk, base in [(kk, b) for b in oks if b is not None for kk in (s.get("ok_scales") or [1.0])]:
@@ -5621,21 +5622,48 @@ class ImageMacroApp:
                             continue                 # 잠깐 뒤 사라짐 → 다시 확인
                         self._activate_new_client()
                         # 터치가 안 먹으면(창 활성화에 먹힘 등) '화면을 터치해 주세요'가 사라질 때까지 다시 누름
-                        for _tt in range(5):
+                        # (사라졌는지는 화면 전체에서 확인 — 창 위치가 바뀌어 창 안 찾기가 빗나가도 속지 않게)
+                        def _still():
+                            if fos(ot, thr)[0] is not None:
+                                return True
+                            return find_on_screen(ot, max(thr, 0.75))[0] is not None
+                        gone = False
+                        for _tt in range(6):
                             self._click(ox2, oy2, 1)      # 찾은 그 자리 클릭 (화면 터치)
-                            gone = False
-                            for _w in range(6):
+                            try:
+                                with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                                    f.write(time.strftime("%H:%M:%S ") + f"화면 터치 {_tt + 1}번째 ({ox2}, {oy2})\n")
+                            except Exception:
+                                pass
+                            for _w in range(8):
                                 if not self._wait(0.5):
                                     return True
-                                if fos(ot, thr)[0] is None:
+                                if not _still():
                                     gone = True
                                     break
                             if gone:
                                 break
                             p3 = fos(ot, thr)
+                            if p3[0] is None:
+                                p3 = find_on_screen(ot, max(thr, 0.75))
                             if p3[0] is not None:
                                 ox2, oy2 = p3[0], p3[1]
+                            self._activate_new_client()
+                        if not gone:
+                            touch_retry = True   # 아직 '화면을 터치해 주세요' → 넘어가지 말고 처음부터 다시 확인
+                            break
                     return True
+            if touch_retry:
+                if time.perf_counter() > deadline:
+                    try:
+                        with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                            f.write(time.strftime("%H:%M:%S ") + "⛔ '화면을 터치해 주세요'를 계속 눌러도 안 넘어감 → 이 게임 창 닫고 다음 계정\n")
+                    except Exception:
+                        pass
+                    if s.get("close_client"):
+                        self._close_new_client()
+                    return "retry"
+                continue
             x = ey = None
             k, best = 1.0, -1.0
             if too_big:
