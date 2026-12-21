@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "166"
+APP_VERSION = "167"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -4971,7 +4971,7 @@ class ImageMacroApp:
                 _end = time.perf_counter() + 8
                 while time.perf_counter() < _end and not self.stop_flag.is_set():
                     # 그림은 1280x720 창에서 딴 것 → 800x450 창(0.625배)에서도 찾음
-                    _ks = (1.0, 0.985, 1.015, 0.61, 0.625, 0.64)
+                    _ks = (1.0, 0.985, 1.015, 0.61, 0.625, 0.64, 0.67, 0.69, 0.71, 0.75, 0.78)
                     s80 = max(find_on_screen(_t80 if k == 1.0 else cv2.resize(_t80, None, fx=k, fy=k, interpolation=cv2.INTER_AREA), 0.99)[2]
                               for k in _ks)
                     s1 = max(find_on_screen(_t1 if k == 1.0 else cv2.resize(_t1, None, fx=k, fy=k, interpolation=cv2.INTER_AREA), 0.99)[2]
@@ -8011,6 +8011,8 @@ class ImageMacroApp:
                             self.steps[_i + 1]["seconds"] = 0.3
                     if st.get("image") == "s2_enter.png":
                         st["detect_lv80"] = True
+                        # 게임 창이 800x450보다 조금 커도(1.1배 등) 입장하기를 찾음
+                        st["scales"] = [1.0, 1.1, 1.05, 1.15, 1.2, 1.25, 0.95, 0.9]
                     if st.get("type") == "smart":
                         st["only_if"] = "lv80"
                         st.setdefault("group", "Lv80: 출석 · 우편함 · ewfw 거래")
