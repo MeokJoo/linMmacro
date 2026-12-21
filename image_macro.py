@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "147"
+APP_VERSION = "148"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -3133,6 +3133,14 @@ class ImageMacroApp:
                                 self._click(int(cx), int(cy), 1)
                                 self._wait(float(r["click_gap"]))
                         elif cx is not None:
+                            _tg = r.get("target") or {}
+                            if sys.platform == "win32" and _tg.get("image") == "규_기준_타이틀.png" \
+                                    and int(_tg.get("offset_x", 0)) >= 700 and self._is_receiver_hwnd(self._root_at(cx, cy)):
+                                # 게임 끄기 X 를 누르려는데 그 자리가 통장 창 → 절대 안 누름
+                                if not _dbg.get(("recvX", r["memo"])):
+                                    _dbg[("recvX", r["memo"])] = 1
+                                    log(f"🛡 '{r['memo']}' — 누를 X가 통장 창 위 → 안 누름")
+                                continue
                             self._click(int(cx), int(cy), r["clicks"])
                         if r.get("hold_key"):
                             keys = parse_key_combo(r["hold_key"])
@@ -4263,6 +4271,28 @@ class ImageMacroApp:
         except Exception:
             return False
 
+    def _is_receiver_hwnd(self, h):
+        """그 창이 통장(받는 캐릭터) 창인지 — 받는창위치.txt 자리(±25)에 있는 창"""
+        if not h or sys.platform != "win32":
+            return False
+        try:
+            pos = tuple(int(v) for v in open(os.path.join(BASE_DIR, "받는창위치.txt"),
+                                             encoding="utf-8").read().strip().split(","))[:2]
+            r = self._win_rect(h)
+            return bool(r) and abs(r[0] - pos[0]) <= 25 and abs(r[1] - pos[1]) <= 25
+        except Exception:
+            return False
+
+    def _root_at(self, x, y):
+        try:
+            import ctypes.wintypes as wt
+            u = ctypes.windll.user32
+            u.WindowFromPoint.restype = wt.HWND
+            h = u.WindowFromPoint(wt.POINT(int(x), int(y)))
+            return u.GetAncestor(h, 2) if h else None      # GA_ROOT
+        except Exception:
+            return None
+
     def _ensure_prev_closed(self):
         """지난 계정 게임 창(hwnd)이 안 꺼지고 남아 있으면 끄기 (창 3개 뜨는 것 방지)
         ESC(거래창·팝업 닫기) → 창 닫기 + 종료 확인 → 그래도 안 꺼지면 그 창 프로그램만 강제 종료"""
@@ -4274,6 +4304,11 @@ class ImageMacroApp:
             import ctypes.wintypes as wt
             u = ctypes.windll.user32
             if not u.IsWindow(h):
+                return
+            if self._is_receiver_hwnd(h):
+                self._client_hwnd = None
+                with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                    f.write(time.strftime("%H:%M:%S ") + "🛡 끄려던 창이 통장 창 자리 → 안 끔\n")
                 return
             path = os.path.join(BASE_DIR, "실행기록.txt")
 
@@ -5809,6 +5844,10 @@ class ImageMacroApp:
         self._new_client_hwnd = None
         rect = self._new_client_rect()
         h = getattr(self, "_new_client_hwnd", None)
+        if h and self._is_receiver_hwnd(h):
+            self._srv_log("🛡 끄려던 창이 통장 창 자리 → 안 끔")
+            self._new_client_hwnd = None
+            return False
         if rect and h and sys.platform == "win32" and self._is_hung(h):
             self._srv_log("🧹 이번 계정 창이 '응답 없음' → 강제 종료")
             self._kill_hwnd(h)
