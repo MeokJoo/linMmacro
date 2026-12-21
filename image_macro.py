@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "139"
+APP_VERSION = "140"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -6277,6 +6277,33 @@ class ImageMacroApp:
         x0, y0, x1, y1 = res["box"]
         return shot[y0:y1, x0:x1].copy()
 
+    @staticmethod
+    def _tight_text(img):
+        """드래그한 부분에서 글자(밝은 부분)만 남기게 테두리를 2픽셀 여유로 자동으로 줄임"""
+        try:
+            hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+            v = hsv[..., 2]
+            thr = max(150, int(np.percentile(v, 93)))
+            m = ((v >= thr) & (hsv[..., 1] <= 150)).astype(np.uint8)   # 글자는 흰색·하늘색 (풀숲 같은 진한 색 빼기)
+            # 글자는 가운데쪽에 모여 있음 → 가운데 가로줄과 겹치는 덩어리만 남김 (가장자리 배경 밝은 점 빼기)
+            n, lab, stats, _c = cv2.connectedComponentsWithStats(m, 8)
+            keep = np.zeros_like(m)
+            cy = img.shape[0] / 2
+            for k in range(1, n):
+                x, y, ww, hh, area = stats[k]
+                if area >= 2 and y <= cy + img.shape[0] * 0.25 and y + hh >= cy - img.shape[0] * 0.25:
+                    keep[lab == k] = 1
+            ys, xs = np.where(keep > 0)
+            if len(xs) < 6:
+                return img
+            x0, x1 = max(0, xs.min() - 2), min(img.shape[1], xs.max() + 3)
+            y0, y1 = max(0, ys.min() - 2), min(img.shape[0], ys.max() + 3)
+            if x1 - x0 < 8 or y1 - y0 < 6:
+                return img
+            return img[y0:y1, x0:x1].copy()
+        except Exception:
+            return img
+
     def _save_user_imgs(self, img, names):
         os.makedirs(USER_IMG_DIR, exist_ok=True)
         for n in names:
@@ -6583,10 +6610,34 @@ class ImageMacroApp:
             def go():
                 g.destroy()
                 img = self._snip(guide)
-                if img is not None:
+                if img is None:
+                    return
+                img = self._tight_text(img)
+                # 크게 보여 주고 확인
+                pv = tk.Toplevel(w)
+                pv.title("이렇게 저장할까요?")
+                pv.attributes("-topmost", True)
+                big = cv2.resize(img, None, fx=5, fy=5, interpolation=cv2.INTER_NEAREST)
+                ph2 = tk.PhotoImage(data=base64.b64encode(cv2.imencode(".png", big)[1].tobytes()))
+                lb2 = tk.Label(pv, image=ph2, bg="black")
+                lb2.image = ph2
+                lb2.pack(padx=10, pady=10)
+                ttk.Label(pv, text=f"크기 {img.shape[1]}x{img.shape[0]}  ·  이름 글자가 다 들어가고 잘린 데가 없으면 [저장]",
+                          foreground="#555").pack()
+                bb = ttk.Frame(pv)
+                bb.pack(pady=8)
+
+                def ok():
                     self._save_user_imgs(img, names)
-                    messagebox.showinfo("저장", "저장했습니다. ⑧ [확인]으로 잘 찾는지 볼 수 있어요.", parent=w)
-                self._refresh_setup()
+                    pv.destroy()
+                    self._refresh_setup()
+                    messagebox.showinfo("저장", "저장했습니다.\n다 찍은 뒤 ⑧ [확인]으로 잘 찾는지 보세요.", parent=w)
+
+                def again():
+                    pv.destroy()
+                    go()
+                ttk.Button(bb, text="저장", command=ok).pack(side="left", padx=6)
+                ttk.Button(bb, text="다시 찍기", command=again).pack(side="left", padx=6)
             ttk.Button(bf, text="찍기 시작", command=go).pack(side="left", padx=6)
             ttk.Button(bf, text="취소", command=g.destroy).pack(side="left", padx=6)
 
@@ -6597,11 +6648,11 @@ class ImageMacroApp:
                         "3_머리위이름.jpg",
                         "③ 계정 캐릭터로 접속한 게임 화면에서, 옆에 서 있는 통장 캐릭터 머리 위의\n    하늘색 이름 글자를 찍습니다."))
         row("list", "④ 왼쪽 '선택 대상' 목록 이름 (통장을 한 번 클릭한 뒤)", "찍기",
-            lambda: cap(["마_ewfw목록.png"], "왼쪽 '선택 대상' 목록의 통장 이름 글자만 드래그",
+            lambda: cap(["마_ewfw목록.png", "s2_ewfw대상.png"], "왼쪽 '선택 대상' 목록의 통장 이름 글자만 드래그",
                         "4_선택대상목록.jpg",
                         "④ 같은 화면에서 통장 캐릭터를 한 번 클릭하면, 왼쪽 '선택 대상' 탭에\n    '1  통장이름' 이 생깁니다. 그 이름 글자를 찍습니다."))
         row("sel", "⑤ 위쪽 가운데 이름 (통장을 한 번 클릭한 뒤)", "찍기",
-            lambda: cap(["마_ewfw선택됨.png", "s2_ewfw선택됨.png", "s2_ewfw대상.png"],
+            lambda: cap(["마_ewfw선택됨.png", "s2_ewfw선택됨.png"],
                         "화면 위쪽 가운데 검은 띠의 통장 이름 글자만 드래그",
                         "5_위쪽가운데이름.jpg",
                         "⑤ 통장을 클릭했을 때 화면 위쪽 가운데 검은 띠(Ⓜ 표시 옆)에 나오는\n    통장 이름 글자를 찍습니다."))
