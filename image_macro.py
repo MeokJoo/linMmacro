@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "177"
+APP_VERSION = "178"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -5654,10 +5654,14 @@ class ImageMacroApp:
                         except Exception:
                             pass
                     _lg1(f"새 게임 창 → 해상도 800x450으로 맞추기 (지금 창 가로 {rc0[2] - rc0[0]})")
-                    self._ensure_1280(_lg1, force=True)
-                    self._close_res_panel()
-                    rc0 = self._new_client_rect()
-                if rc0 and not res_wrong(rc0[2] - rc0[0]):
+                    for _ft in range(2):
+                        ok_ = self._ensure_1280(_lg1, force=True)
+                        self._close_res_panel()
+                        rc0 = self._new_client_rect()
+                        if ok_ and rc0 and not res_wrong(rc0[2] - rc0[0]):
+                            break
+                        _lg1(f"  → 아직 800x450 아님 (창 가로 {rc0[2] - rc0[0] if rc0 else '?'}) → 한 번 더")
+                if rc0 and (not res_wrong(rc0[2] - rc0[0]) or (DIST and rc0[2] - rc0[0] < 1000)):
                     def _lg0(m):
                         try:
                             with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
