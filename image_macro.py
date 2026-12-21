@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "140"
+APP_VERSION = "141"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -6238,11 +6238,30 @@ class ImageMacroApp:
         top.attributes("-topmost", True)
         cv = tk.Canvas(top, width=mon["width"], height=mon["height"], highlightthickness=0, cursor="cross")
         cv.pack()
-        ph = tk.PhotoImage(data=base64.b64encode(cv2.imencode(".png", shot)[1].tobytes()))
-        cv.create_image(0, 0, image=ph, anchor="nw")
-        cv.create_rectangle(0, 0, mon["width"], 34, fill="#222", outline="")
-        cv.create_text(12, 17, anchor="w", fill="#ffeaa7", font=("맑은 고딕", 13, "bold"),
-                       text=guide + "   (마우스로 드래그 · 취소는 ESC)")
+        cur = {"shot": shot}
+
+        def show(sh):
+            ph = tk.PhotoImage(data=base64.b64encode(cv2.imencode(".png", sh)[1].tobytes()))
+            cv.delete("all")
+            cv.create_image(0, 0, image=ph, anchor="nw")
+            cv.image = ph
+            cv.create_rectangle(0, 0, mon["width"], 34, fill="#222", outline="")
+            cv.create_text(12, 17, anchor="w", fill="#ffeaa7", font=("맑은 고딕", 13, "bold"),
+                           text=guide + "   (마우스로 드래그 · 글자가 가려져 있으면 스페이스바 = 다시 찍기 · 취소 ESC)")
+        show(shot)
+
+        def retake(_e=None):
+            # 공지 글자 등이 덮고 있을 때: 잠깐 숨겼다가 화면을 다시 찍음
+            top.withdraw()
+            top.update()
+            time.sleep(0.35)
+            with mss.mss() as sc2:
+                cur["shot"] = cv2.cvtColor(np.array(sc2.grab(mon)), cv2.COLOR_BGRA2BGR)
+            top.deiconify()
+            top.attributes("-topmost", True)
+            show(cur["shot"])
+            top.focus_force()
+        top.bind("<space>", retake)
         st = {}
 
         def down(e):
@@ -6275,7 +6294,7 @@ class ImageMacroApp:
         if not res["box"]:
             return None
         x0, y0, x1, y1 = res["box"]
-        return shot[y0:y1, x0:x1].copy()
+        return cur["shot"][y0:y1, x0:x1].copy()
 
     @staticmethod
     def _tight_text(img):
