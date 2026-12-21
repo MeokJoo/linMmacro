@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "157"
+APP_VERSION = "158"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -3948,17 +3948,67 @@ class ImageMacroApp:
         self._git_err = self._git_err[0][:160]
         return r.returncode, (r.stdout or "").strip()
 
+    def _repo_name(self):
+        return "linMmacro" if DIST else "kenpa"
+
+    def _zip_check(self):
+        """git 없이: 깃허브의 image_macro.py 버전 숫자만 읽어서 비교 (git 없는 PC용)"""
+        import urllib.request
+        if time.time() - getattr(self, "_zip_last", 0) < 170:
+            return                      # 3분에 한 번만
+        self._zip_last = time.time()
+        try:
+            url = f"https://raw.githubusercontent.com/MeokJoo/{self._repo_name()}/main/image_macro.py?t={int(time.time())}"
+            with urllib.request.urlopen(url, timeout=20) as r:
+                head = r.read(4096).decode("utf-8", "ignore")
+            m = re.search(r'APP_VERSION = "(\d+)"', head)
+        except Exception as e:
+            self._upd_note(f"업데이트 확인 안 됨 (git 없음, 인터넷 받기 실패): {e}")
+            return
+        if not m:
+            return
+        self._upd_note("")
+        newv = m.group(1)
+        if int(newv) <= int(APP_VERSION) or getattr(self, "_upd_asked", None) == "zip" + newv:
+            return
+        self._upd_asked = "zip" + newv
+        self._upd_zip = True
+        self.ui(lambda: self._upd_prompt(f"ver.{newv} (git 없이 압축으로 받음)"))
+
+    def _zip_apply(self):
+        """깃허브에서 압축(zip)으로 받아서 이 폴더에 덮어쓰기 (계정·기록·내그림은 압축에 없어서 그대로)"""
+        import urllib.request, zipfile, io
+        url = f"https://codeload.github.com/MeokJoo/{self._repo_name()}/zip/refs/heads/main"
+        with urllib.request.urlopen(url, timeout=120) as r:
+            data = r.read()
+        z = zipfile.ZipFile(io.BytesIO(data))
+        names = [n for n in z.namelist() if not n.endswith("/")]
+        root = names[0].split("/")[0] + "/" if names else ""
+        n_ok = 0
+        for n in names:
+            rel = n[len(root):] if n.startswith(root) else n
+            if not rel:
+                continue
+            dst = os.path.join(BASE_DIR, *rel.split("/"))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            tmp = dst + ".새것"
+            with open(tmp, "wb") as f:
+                f.write(z.read(n))
+            os.replace(tmp, dst)
+            n_ok += 1
+        return n_ok
+
     def _upd_check(self):
         """1분마다 저장소에 새 버전이 있는지 확인 → 있으면 팝업"""
         def work():
             try:
                 if not os.path.isdir(os.path.join(BASE_DIR, ".git")):
-                    self._upd_note("업데이트 확인 안 됨: 이 폴더에 깃 연결이 없음 → 이 폴더에서 업데이트.bat 한 번 눌러 주세요")
+                    self._zip_check()        # git 연결이 없으면 → 압축으로 확인·업데이트
                     return
                 try:
                     rc = self._git("fetch", "-q", "origin", "main")[0]
                 except FileNotFoundError:
-                    self._upd_note("업데이트 확인 안 됨: git 프로그램을 못 찾음 (Git 설치 필요)")
+                    self._zip_check()        # git 프로그램이 없으면 → 압축으로 확인·업데이트
                     return
                 except Exception as e:
                     self._upd_note(f"업데이트 확인 안 됨: {e}")
@@ -4074,10 +4124,19 @@ class ImageMacroApp:
                     self._ensure_prev_closed()        # 하던 계정 게임 창은 끄고 (다시 켜면 다음 계정부터)
                 except Exception:
                     pass
-                rc, out = self._git("reset", "-q", "--hard", "origin/main")
-                if rc != 0:
-                    self.ui(lambda: messagebox.showerror("매클 업데이트", "업데이트 실패 (git). 업데이트.bat 으로 해 주세요."))
-                    return
+                if getattr(self, "_upd_zip", False):
+                    try:
+                        self._zip_apply()
+                    except Exception as e:
+                        self._upd_asked = None
+                        self.ui(lambda e=e: messagebox.showerror("매클 업데이트", f"업데이트 실패 (압축 받기): {e}"))
+                        return
+                    self._upd_zip = False
+                else:
+                    rc, out = self._git("reset", "-q", "--hard", "origin/main")
+                    if rc != 0:
+                        self.ui(lambda: messagebox.showerror("매클 업데이트", "업데이트 실패 (git). 업데이트.bat 으로 해 주세요."))
+                        return
                 try:
                     with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
                         f.write(time.strftime("%H:%M:%S ") + f"⬆ 업데이트 → {subj} · 다시 켬\n")
