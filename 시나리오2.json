@@ -1342,7 +1342,15 @@
       "fallback_times": 2,
       "max_fires": 8,
       "after_rule": "",
-      "lap_only": true
+      "lap_only": true,
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -1625,7 +1633,15 @@
       "after_rule": "우편함 끝 → 닫기",
       "before_rule": "받는 창(B): 거래 신청 → 수락",
       "lap_only": true,
-      "after_gap": 4
+      "after_gap": 4,
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,

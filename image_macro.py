@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "173"
+APP_VERSION = "174"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -785,6 +785,31 @@ def _is_deep_blue_name(name):
         return d >= 30 and d > int((_blue_text_mask(im) > 0).sum())
     except Exception:
         return False
+
+
+DIST_DROP = ("좌측 '선택 대상' 탭 열기", "선택 대상 탭 글자가 가려짐", "왼쪽 퀘스트·선택 대상 창이 접혀",
+             "선택 대상 목록의")
+
+
+def dist_drop_steps(steps):
+    """배포판: '선택 대상' 탭 열기·목록 클릭 규칙은 안 씀 (지저성 도착 → 통장 머리 위 이름을 바로 클릭)"""
+    if not DIST:
+        return steps
+    import copy as _cp
+    steps = _cp.deepcopy(steps)
+
+    def keep(r):
+        return not str(r.get("memo", "")).startswith(DIST_DROP)
+    for st in steps:
+        for grp in ("always", "assist"):
+            if isinstance(st.get(grp), dict) and st[grp].get("rules"):
+                st[grp]["rules"] = [r for r in st[grp]["rules"] if keep(r)]
+        if st.get("rules"):
+            st["rules"] = [r for r in st["rules"] if keep(r)]
+        for it in st.get("items", []) or []:
+            if isinstance(it, dict) and it.get("rules"):
+                it["rules"] = [r for r in it["rules"] if keep(r)]
+    return steps
 
 
 def dist_name_steps(steps):
@@ -3940,7 +3965,7 @@ class ImageMacroApp:
             return
         set_laptop(getattr(self, "_pc_mode", "데스크탑용") == "노트북용")
         run_steps = lap_transform_steps(self.steps) if LAPTOP and lap_info() else self.steps
-        run_steps = dist_name_steps(run_steps)
+        run_steps = dist_name_steps(dist_drop_steps(run_steps))
         templates = {}
         for s in run_steps:
             for _, f, _ in step_images(s):
@@ -6681,7 +6706,7 @@ class ImageMacroApp:
             last[-1]["snap_before"] = True
         steps = [x for x in steps if not (x.get("type") == "sleep" and "애니메이션" in x.get("memo", ""))]
         run = lap_transform_steps(steps) if LAPTOP and lap_info() else steps
-        run = dist_name_steps(run)
+        run = dist_name_steps(dist_drop_steps(run))
         templates = {}
         for st in run:
             for _, fn, _ in step_images(st):

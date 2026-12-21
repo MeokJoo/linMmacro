@@ -12216,7 +12216,15 @@
        "before_rule": "받는 창(B): 거래 신청 → 수락",
        "lap_only": true,
        "after_gap": 4,
-       "idle_after": 4
+       "idle_after": 4,
+       "need": {
+        "image": "지_지저성마을지역.png",
+        "threshold": 0.8,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
       },
       {
        "scroll": 0,
