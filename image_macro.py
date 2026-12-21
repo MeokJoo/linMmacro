@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "141"
+APP_VERSION = "142"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -6533,6 +6533,19 @@ class ImageMacroApp:
                 continue
             tt = imread_gray(os.path.join(USER_IMG_DIR, nm))
             v = find_on_screen(tt, 0.75)[2] if tt is not None else 0
+            if nm == "마_ewfw.png" and v < 0.75:
+                # 머리 위 이름은 매크로가 '하늘색 글자만' 비교하는 방식도 씀 → 그 방식으로도 확인
+                try:
+                    tc = cv2.imdecode(np.fromfile(os.path.join(USER_IMG_DIR, nm), np.uint8), cv2.IMREAD_COLOR)
+                    with mss.mss() as sc:
+                        shot = cv2.cvtColor(np.array(sc.grab(sc.monitors[0])), cv2.COLOR_BGRA2BGR)
+                    bm, tm = _blue_text_mask(shot), _blue_text_mask(tc)
+                    if tm.any():
+                        vb = float(cv2.minMaxLoc(cv2.matchTemplate(bm, tm, cv2.TM_CCOEFF_NORMED))[1])
+                        if vb >= 0.65:
+                            v = max(v, 0.75)
+                except Exception:
+                    pass
             if v >= 0.75:
                 add(True, f"{label} — 지금 화면에서 찾음 (일치도 {v:.2f})")
             else:

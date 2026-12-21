@@ -621,6 +621,75 @@
      },
      {
       "scroll": 0,
+      "memo": "ewfw 메뉴 → 거래 (위쪽 이름이 공지에 가려지면 왼쪽 목록으로 확인)",
+      "when": {
+       "image": "s2_거래글자.png",
+       "threshold": 0.75,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_거래링.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 12,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 4,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "거래창: A 거래",
+      "shared_cd": true,
+      "also": {
+       "image": "마_ewfw목록.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        0,
+        140,
+        140,
+        200
+       ]
+      },
+      "pc_only": true
+     },
+     {
+      "scroll": 0,
       "memo": "ewfw 메뉴 → 거래",
       "when": {
        "image": "s2_거래글자2.png",
@@ -694,6 +763,83 @@
         82
        ]
       }
+     },
+     {
+      "scroll": 0,
+      "memo": "ewfw 메뉴 → 거래 (위쪽 이름이 공지에 가려지면 왼쪽 목록으로 확인)",
+      "when": {
+       "image": "s2_거래글자2.png",
+       "threshold": 0.75,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_거래링.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_거래글자.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 12,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 4,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "거래창: A 거래",
+      "shared_cd": true,
+      "also": {
+       "image": "마_ewfw목록.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        0,
+        140,
+        140,
+        200
+       ]
+      },
+      "pc_only": true
      },
      {
       "scroll": 0,
@@ -2869,6 +3015,59 @@
         82
        ]
       }
+     },
+     {
+      "scroll": 0,
+      "memo": "ewfw 메뉴 → 거래 (위쪽 이름이 공지에 가려지면 왼쪽 목록으로 확인)",
+      "when": {
+       "image": "마_거래링.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 12,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 4,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "거래창: A 거래",
+      "shared_cd": true,
+      "also": {
+       "image": "마_ewfw목록.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        0,
+        140,
+        140,
+        200
+       ]
+      },
+      "pc_only": true
      },
      {
       "scroll": 0,
