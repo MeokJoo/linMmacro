@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "148"
+APP_VERSION = "149"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -93,6 +93,11 @@ def lap_transform_steps(steps):
     K = float(info.get("k", LAP_K))
 
     recv = info.get("recv", {})
+    if DIST:
+        # 배포판: 통장 이름 그림은 친구가 찍은 것(내그림) → Pp 전용 설정은 빼고 위쪽 이름칸은 ⑤ 그림으로
+        recv = dict(recv)
+        recv["name"] = ""
+        recv["also_img"] = "마_ewfw선택됨.png"
 
     def spec(sp):
         if not isinstance(sp, dict):
@@ -150,6 +155,10 @@ def lap_transform_steps(steps):
             r["also_grace"] = float(recv.get("also_grace", 8))
         for kk in ("when", "target", "also", "pause_need"):
             spec(r.get(kk))
+        if DIST and r.get("unless"):
+            for u in r["unless"]:
+                if u.get("image") in ("마_받는대상이름.png", "마_받는대상목록.png"):
+                    u["image"] = "마_ewfw선택됨.png" if u["image"] == "마_받는대상이름.png" else "마_ewfw목록.png"
         if r.get("unless"):
             # 노트북은 지저성 지도 이동을 안 씀 → 지도 그림 확인은 빼서 빠르게
             r["unless"] = [u for u in r["unless"] if not str(u.get("image", "")).startswith("지_")]
@@ -177,6 +186,16 @@ def lap_transform_steps(steps):
                 rule(r)
         for r in st.get("rules", []) or []:
             rule(r)
+        if DIST:
+            # 형 노트북 전용 규칙(게라드 옆 Pp 찾아 걷기, 데스크탑 받는 캐릭터 거래 취소)은 배포판에선 뺌
+            def _keep(r):
+                m = str(r.get("memo", ""))
+                return not ("게라드 기준으로 Pp" in m or "데스크탑 받는 캐릭터" in m)
+            for grp in ("always", "assist"):
+                if isinstance(st.get(grp), dict) and st[grp].get("rules"):
+                    st[grp]["rules"] = [r for r in st[grp]["rules"] if _keep(r)]
+            if st.get("rules"):
+                st["rules"] = [r for r in st["rules"] if _keep(r)]
         if st.get("type") in IMAGE_STEPS or st.get("type") == "check_error":
             spec(st)
         out.append(st)
@@ -889,6 +908,43 @@ def lap_info():
     return _LAPINFO
 
 
+_UI_NAMES = ("마_소지품버튼.png", "s2_거래글자.png", "마_메뉴버튼.png", "마_우편함.png", "s2_선택대상탭.png", "규_AUTO.png")
+
+
+def detect_ui_size():
+    """지금 화면의 리니지M 글자 크기: '큼'(노트북형, 1.25배) / '보통'(PC형) / None(게임 화면이 안 보여 모름)"""
+    try:
+        with mss.mss() as sc:
+            g = cv2.cvtColor(np.array(sc.grab(sc.monitors[0])), cv2.COLOR_BGRA2GRAY)
+        pc = big = 0
+        for n in _UI_NAMES:
+            a_ = cv2.imdecode(np.fromfile(os.path.join(IMG_DIR, n), np.uint8), cv2.IMREAD_GRAYSCALE)
+            b_ = cv2.imdecode(np.fromfile(os.path.join(IMG_DIR_LAP, n), np.uint8), cv2.IMREAD_GRAYSCALE)
+            if a_ is None or b_ is None:
+                continue
+            va = float(cv2.minMaxLoc(cv2.matchTemplate(g, a_, cv2.TM_CCOEFF_NORMED))[1])
+            vb = float(cv2.minMaxLoc(cv2.matchTemplate(g, b_, cv2.TM_CCOEFF_NORMED))[1])
+            if max(va, vb) >= 0.85 and abs(va - vb) >= 0.08:
+                if va > vb:
+                    pc += 1
+                else:
+                    big += 1
+        if big >= 2 and big > pc:
+            return "큼"
+        if pc >= 2 and pc > big:
+            return "보통"
+    except Exception:
+        pass
+    return None
+
+
+def ui_size_saved():
+    try:
+        return open(os.path.join(BASE_DIR, "화면크기.txt"), encoding="utf-8").read().strip()
+    except Exception:
+        return ""
+
+
 def img_path(name):
     if name:
         u = os.path.join(USER_IMG_DIR, name)
@@ -1333,8 +1389,10 @@ class ImageMacroApp:
         self.pc_mode = tk.StringVar(value=_pm)
         self._pc_mode = _pm
         if DIST:
-            self.pc_mode.set("데스크탑용")
-            self._pc_mode = "데스크탑용"
+            # 배포판: 게임 글자가 크게 나오는 PC(노트북형)면 노트북용 그림을 씀 (화면크기.txt, 실행할 때 자동으로 잼)
+            _pm = "노트북용" if ui_size_saved() == "큼" else "데스크탑용"
+            self.pc_mode.set(_pm)
+            self._pc_mode = _pm
         pcb = ttk.Combobox(sf, textvariable=self.pc_mode, values=["데스크탑용", "노트북용"], state="readonly", width=9)
         if not DIST:
             pcb.pack(side="left", padx=2)
@@ -3652,6 +3710,20 @@ class ImageMacroApp:
             except Exception:
                 pass
         if DIST:
+            _sz = detect_ui_size()
+            if _sz:
+                _pm = "노트북용" if _sz == "큼" else "데스크탑용"
+                if _sz != ui_size_saved():
+                    try:
+                        with open(os.path.join(BASE_DIR, "화면크기.txt"), "w", encoding="utf-8") as f:
+                            f.write(_sz)
+                        with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                            f.write(time.strftime("%H:%M:%S ") + f"🖥 게임 글자 크기: {_sz} → "
+                                    + ("큰 화면용 그림 사용\n" if _sz == "큼" else "보통 그림 사용\n"))
+                    except Exception:
+                        pass
+                self.pc_mode.set(_pm)
+                self._pc_mode = _pm
             ok, why, _ent = perm_info()
             if not ok:
                 try:
@@ -6628,6 +6700,18 @@ class ImageMacroApp:
                     "바탕화면 오른쪽 클릭 → 디스플레이 설정 → 배율 100% 로 바꾸고 로그아웃/재부팅")
             except Exception:
                 pass
+        if DIST:
+            _sz = detect_ui_size()
+            if _sz:
+                try:
+                    with open(os.path.join(BASE_DIR, "화면크기.txt"), "w", encoding="utf-8") as f:
+                        f.write(_sz)
+                except Exception:
+                    pass
+                add(True, f"게임 글자 크기: {'큼 (큰 화면용 그림 사용)' if _sz == '큼' else '보통'}")
+            else:
+                add(None, f"게임 글자 크기 — 게임 화면이 안 보여서 못 잼 (저장된 값: {ui_size_saved() or '보통'})",
+                    "통장 캐릭터가 게임 안에 있는 화면에서 다시 확인")
         t = imread_gray(img_path("s2_idlabel.png")) if img_exists("s2_idlabel.png") else None
         lx = find_on_screen(t, 0.8)[0] if t is not None else None
         add(lx is not None, "접속기가 화면에 보임", "외부 접속기(P25P32)를 켜 두세요 (다른 창에 가리지 않게)")
@@ -6968,6 +7052,8 @@ class ImageMacroApp:
                 self.ui(lambda: self.set_status("정지됨", "#dfe6e9"))
 
     def _owner(self):
+        if DIST:
+            return "PC"
         return "노트북" if getattr(self, "_pc_mode", "데스크탑용") == "노트북용" else "PC"
 
     def _refresh_last_no(self):
