@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "172"
+APP_VERSION = "173"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -3328,6 +3328,7 @@ class ImageMacroApp:
                             for k in reversed(keys):
                                 self.kb.release(k)
                         used[rid] = time.perf_counter()
+                        self._last_fire_t = time.time()
                         if r.get("tele_here"):
                             self._tele_here = True      # 지도에 '지저성 마을'이 떠 있음 = 이미 여기 → 이동 안 함
                         fired_count[rid] = fired_count.get(rid, 0) + 1
@@ -4130,10 +4131,15 @@ class ImageMacroApp:
                 if self.running and not getattr(self, "_recovering", False):
                     # 하던 계정은 끝까지 하고 멈춤 (중간에 끊으면 그 계정 게임 창이 남아 창이 3개 됨)
                     self._upd_pending = True
+                    self._upd_wait_start = time.time()
                     self.ui(lambda: self.status.set("업데이트: 지금 계정 끝나면 업데이트 (최대 10분)"))
                     end = time.time() + 600
                     while self.running and time.time() < end:
                         time.sleep(0.5)
+                        # 계정이 막혀서(20초 넘게 아무것도 못 누름) 안 끝나면 → 기다리지 말고 바로 업데이트
+                        if time.time() - getattr(self, "_last_fire_t", time.time()) > 20 \
+                                and time.time() - getattr(self, "_upd_wait_start", time.time()) > 20:
+                            break
                 if self.running:
                     self.stop_flag.set()
                     self.ui(lambda: self.status.set("업데이트: 지금 하던 것 멈추는 중..."))
