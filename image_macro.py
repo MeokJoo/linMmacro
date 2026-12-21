@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "154"
+APP_VERSION = "155"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -755,6 +755,62 @@ def acc_ensure_today():
             return True
         except Exception:
             return False
+
+
+def _deep_blue_mask(bgr):
+    """진한 파란 글자(혈맹원 이름 등)만 흰색인 흑백 그림"""
+    h = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    m = (h[..., 0] >= 95) & (h[..., 0] <= 125) & (h[..., 1] >= 120) & (h[..., 2] >= 120)
+    return (m * 255).astype(np.uint8)
+
+
+RECV_NAME_IMGS = ("마_ewfw.png", "마_ewfw2.png", "마_ewfw3.png", "마_ewfw목록.png", "s2_ewfw대상.png",
+                  "마_ewfw선택됨.png", "s2_ewfw선택됨.png")
+
+
+def _is_deep_blue_name(name):
+    """배포판: 찍은 통장 이름이 진한 파란 글자인지 (그러면 글자 색만 뽑아서 비교)"""
+    try:
+        p = os.path.join(USER_IMG_DIR, name)
+        if not os.path.isfile(p):
+            return False
+        im = cv2.imdecode(np.fromfile(p, np.uint8), cv2.IMREAD_COLOR)
+        d = int((_deep_blue_mask(im) > 0).sum())
+        return d >= 30 and d > int((_blue_text_mask(im) > 0).sum())
+    except Exception:
+        return False
+
+
+def dist_name_steps(steps):
+    """배포판: 통장 이름이 진한 파란 글자면 → 배경 빼고 글자 색만으로 찾기 (뒤 배경이 바뀌어도 찾음)"""
+    if not DIST:
+        return steps
+    deep = {n for n in RECV_NAME_IMGS if _is_deep_blue_name(n)}
+    if not deep:
+        return steps
+    import copy as _cp
+    steps = _cp.deepcopy(steps)
+
+    def fix(sp):
+        if isinstance(sp, dict) and sp.get("image") in deep:
+            sp["deep_blue"] = True
+            sp["blue_text"] = False
+            sp["threshold"] = min(float(sp.get("threshold", 0.8)), 0.6)
+
+    def rule(r):
+        for kk in ("when", "target", "also", "pause_need", "need"):
+            fix(r.get(kk))
+        for kk in ("unless", "pause_if"):
+            for sp in r.get(kk) or []:
+                fix(sp)
+    for st in steps:
+        for grp in ("always", "assist"):
+            for r in (st.get(grp) or {}).get("rules", []) or []:
+                rule(r)
+        for r in st.get("rules", []) or []:
+            rule(r)
+        fix(st)
+    return steps
 
 
 def _blue_text_mask(bgr):
@@ -3843,6 +3899,7 @@ class ImageMacroApp:
             return
         set_laptop(getattr(self, "_pc_mode", "데스크탑용") == "노트북용")
         run_steps = lap_transform_steps(self.steps) if LAPTOP and lap_info() else self.steps
+        run_steps = dist_name_steps(run_steps)
         templates = {}
         for s in run_steps:
             for _, f, _ in step_images(s):
@@ -5159,6 +5216,14 @@ class ImageMacroApp:
                 if "bluemask" not in extra:
                     extra["bluemask"] = _blue_text_mask(np.ascontiguousarray(extra["raw"][:, :, :3]))
                 gray, tpl = extra["bluemask"], _blue_text_mask(ctpl)
+        if sp.get("deep_blue") and len(frame) > 3:
+            # 진한 파란 이름(배포판 통장)만 뽑아서 비교
+            ctpl = load_color_tpl(sp.get("image", ""))
+            if ctpl is not None:
+                extra = frame[3]
+                if "deepmask" not in extra:
+                    extra["deepmask"] = _deep_blue_mask(np.ascontiguousarray(extra["raw"][:, :, :3]))
+                gray, tpl = extra["deepmask"], _deep_blue_mask(ctpl)
         H, W = gray.shape[:2]
         h, w = tpl.shape[:2]
         x0, y0, x1, y1 = 0, 0, W, H
@@ -5205,7 +5270,8 @@ class ImageMacroApp:
         res = cv2.matchTemplate(gray[y0:y1, x0:x1], tpl, cv2.TM_CCOEFF_NORMED)
         _, maxv, _, loc = cv2.minMaxLoc(res)
         if maxv < sp.get("threshold", 0.8) and EXTRA_SCALES and sp.get("image") in EXTRA_SCALE_IMAGES and not (
-                sp.get("tint") or sp.get("min_bright") or sp.get("color") or sp.get("blue_text") or sp.get("win") == "B"):
+                sp.get("tint") or sp.get("min_bright") or sp.get("color") or sp.get("blue_text") or sp.get("deep_blue")
+                or sp.get("win") == "B"):
             # 노트북용: 크게 나온 화면(메뉴판 등) → 1.25배 그림으로 다시 (위치가 달라지니 '찾는 부분' 제한 없이)
             fx0, fy0, fx1, fy1 = 0, 0, W, H
             if sp.get("pos") and sp.get("radius", 0) > 0:
@@ -6348,6 +6414,7 @@ class ImageMacroApp:
             last[-1]["snap_before"] = True
         steps = [x for x in steps if not (x.get("type") == "sleep" and "애니메이션" in x.get("memo", ""))]
         run = lap_transform_steps(steps) if LAPTOP and lap_info() else steps
+        run = dist_name_steps(run)
         templates = {}
         for st in run:
             for _, fn, _ in step_images(st):
@@ -6758,6 +6825,17 @@ class ImageMacroApp:
                 continue
             tt = imread_gray(os.path.join(USER_IMG_DIR, nm))
             v = find_on_screen(tt, 0.75)[2] if tt is not None else 0
+            if v < 0.75 and _is_deep_blue_name(nm):
+                try:
+                    tc = cv2.imdecode(np.fromfile(os.path.join(USER_IMG_DIR, nm), np.uint8), cv2.IMREAD_COLOR)
+                    with mss.mss() as sc:
+                        shot = cv2.cvtColor(np.array(sc.grab(sc.monitors[0])), cv2.COLOR_BGRA2BGR)
+                    vd = float(cv2.minMaxLoc(cv2.matchTemplate(_deep_blue_mask(shot), _deep_blue_mask(tc),
+                                                               cv2.TM_CCOEFF_NORMED))[1])
+                    if vd >= 0.6:
+                        v = max(v, 0.75)
+                except Exception:
+                    pass
             if nm == "마_ewfw.png" and v < 0.75:
                 # 머리 위 이름은 매크로가 '하늘색 글자만' 비교하는 방식도 씀 → 그 방식으로도 확인
                 try:
