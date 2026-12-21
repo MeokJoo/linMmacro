@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "165"
+APP_VERSION = "166"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -4963,7 +4963,12 @@ class ImageMacroApp:
             if img_exists("s2_lv80.png"):
                 _t80 = imread_gray(img_path("s2_lv80.png"))
                 _t1 = imread_gray(img_path("s2_lv1.png")) if img_exists("s2_lv1.png") else None
-                _end = time.perf_counter() + 6
+                # 'Lv 80' 'Lv 1' 글자만 비교 (뒤의 직업 이름 '사신'은 빼서 마검사·기사 등 다른 직업도 알아봄)
+                if _t80 is not None and _t80.shape[1] > 60:
+                    _t80 = _t80[:, :54]
+                if _t1 is not None and _t1.shape[1] > 60:
+                    _t1 = _t1[:, :54]
+                _end = time.perf_counter() + 8
                 while time.perf_counter() < _end and not self.stop_flag.is_set():
                     # 그림은 1280x720 창에서 딴 것 → 800x450 창(0.625배)에서도 찾음
                     _ks = (1.0, 0.985, 1.015, 0.61, 0.625, 0.64)
@@ -5652,6 +5657,7 @@ class ImageMacroApp:
                         if not gone:
                             touch_retry = True   # 아직 '화면을 터치해 주세요' → 넘어가지 말고 처음부터 다시 확인
                             break
+                        self._wait(1.5)          # 터치 뒤 캐릭터 선택 화면이 다 뜰 때까지 잠깐 (노트북처럼 천천히)
                     return True
             if touch_retry:
                 if time.perf_counter() > deadline:
