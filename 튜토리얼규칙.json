@@ -11919,7 +11919,7 @@
        "unless": [
         {
          "image": "지_지저성마을지역.png",
-         "threshold": 0.8,
+         "threshold": 0.72,
          "pos": null,
          "radius": 0,
          "offset_x": 0,
@@ -12046,7 +12046,7 @@
        "before_rule": "받는 창(B): 거래 신청 → 수락",
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -12131,7 +12131,7 @@
        "before_rule": "받는 창(B): 거래 신청 → 수락",
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -12219,7 +12219,7 @@
        "idle_after": 4,
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -12683,7 +12683,7 @@
        "shared_cd": true,
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -12895,7 +12895,7 @@
        "after_gap": 2.5,
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -13106,7 +13106,7 @@
        "shared_cd": true,
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -13317,7 +13317,7 @@
        "shared_cd": true,
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -13526,7 +13526,7 @@
        "shared_cd": true,
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -13615,7 +13615,7 @@
        },
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -13720,7 +13720,7 @@
        },
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -13817,7 +13817,7 @@
        },
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -14561,7 +14561,7 @@
        "before_rule": "거래창: A 거래",
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -14669,7 +14669,7 @@
        "before_rule": "거래창: A 거래",
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -14777,7 +14777,7 @@
        "before_rule": "거래창: A 거래",
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,
@@ -14884,7 +14884,7 @@
        "before_rule": "거래창: A 거래",
        "need": {
         "image": "지_지저성마을지역.png",
-        "threshold": 0.8,
+        "threshold": 0.72,
         "pos": null,
         "radius": 0,
         "offset_x": 0,

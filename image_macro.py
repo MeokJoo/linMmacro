@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "174"
+APP_VERSION = "175"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -162,9 +162,13 @@ def lap_transform_steps(steps):
         if DIST and r.get("teleport") and isinstance(r.get("when"), dict) \
                 and r["when"].get("image") == "지_지도제목지저성.png":
             r["when"]["threshold"] = 0.8      # 큰 화면에선 일치도가 0.88 정도
+        if DIST and not r.get("need") and any(k in str(r.get("memo", "")) for k in ("선택 대상", "ewfw", "통장")):
+            # 지저성 도착(미니맵 아래 '지저성 마을') 뒤에만: 선택 대상 탭 → 통장 클릭 → 거래
+            r["need"] = {"image": "지_지저성마을지역.png", "threshold": 0.72, "pos": None, "radius": 0,
+                         "offset_x": 0, "offset_y": 0}
         if DIST and "빙글빙글" in str(r.get("memo", "")) and not r.get("need"):
             # 통장 찾아 빙글빙글 도는 건 지저성 마을에 도착한 뒤에만 (지도 이동 중엔 안 걸음)
-            r["need"] = {"image": "지_지저성마을지역.png", "threshold": 0.8, "pos": None, "radius": 0,
+            r["need"] = {"image": "지_지저성마을지역.png", "threshold": 0.72, "pos": None, "radius": 0,
                          "offset_x": 0, "offset_y": 0}
         for kk in ("when", "target", "also", "pause_need"):
             spec(r.get(kk))
@@ -787,13 +791,12 @@ def _is_deep_blue_name(name):
         return False
 
 
-DIST_DROP = ("좌측 '선택 대상' 탭 열기", "선택 대상 탭 글자가 가려짐", "왼쪽 퀘스트·선택 대상 창이 접혀",
-             "선택 대상 목록의")
+DIST_DROP = ()        # (빼는 규칙 없음 — '선택 대상' 탭은 지저성 도착 뒤에만: 규칙의 need 로 막음)
 
 
 def dist_drop_steps(steps):
-    """배포판: '선택 대상' 탭 열기·목록 클릭 규칙은 안 씀 (지저성 도착 → 통장 머리 위 이름을 바로 클릭)"""
-    if not DIST:
+    """배포판: DIST_DROP 에 적은 규칙은 안 씀"""
+    if not DIST or not DIST_DROP:
         return steps
     import copy as _cp
     steps = _cp.deepcopy(steps)
