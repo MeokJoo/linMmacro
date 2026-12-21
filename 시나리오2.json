@@ -649,6 +649,50 @@
       "fallback_use_walk": false,
       "fallback_times": 2,
       "teleport": true,
+      "memo": "지도: 즐겨찾기 목록 → '전체 목록 보기' 눌러 전체 목록으로",
+      "when": {
+       "image": "지_지도.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "지_전체목록보기.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "unless": [
+       {
+        "image": "지_목록지저성.png",
+        "threshold": 0.8,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "cooldown": 3,
+      "max_fires": 3,
+      "after_rule": "우편함 끝 → 닫기"
+     },
+     {
+      "scroll": 0,
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "teleport": true,
       "memo": "지도: 왼쪽 목록을 아래로 내리기 (지저성 마을 찾기)",
       "when": {
        "image": "지_지도.png",
@@ -677,6 +721,14 @@
        },
        {
         "image": "지_지도제목지저성.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_전체목록보기.png",
         "threshold": 0.85,
         "pos": null,
         "radius": 0,
@@ -734,6 +786,14 @@
        },
        {
         "image": "지_지도제목지저성.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_전체목록보기.png",
         "threshold": 0.85,
         "pos": null,
         "radius": 0,
