@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "170"
+APP_VERSION = "171"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -2989,12 +2989,14 @@ class ImageMacroApp:
                             return None
                         return int(gl + so[0] + sx), int(gt + so[1] + sy)
                     since = now - (stuck["t"] if stuck["stage"] else last_any)
-                    if stuck["stage"] == 0 and since > 60 and not force_kill:
+                    # 배포판 시나리오2(출석·우편·거래)는 오래 기다릴 일이 없음 → 20초만 멈춰도 ESC로 풀어봄
+                    _stuck_sec = 20 if (DIST and str(s.get("memo", "")).startswith("시나리오2")) else 60
+                    if stuck["stage"] == 0 and since > _stuck_sec and not force_kill:
                         self._save_stuck(frame, s.get("memo", ""), log_path)
                         if self._server_lost_check("(1분 막힘)"):
                             self._srv_flag = True
                             return "server_down"
-                        log("⛔ 1분 동안 아무것도 못 누름 → 막힘 기록 저장 · ESC 눌러봄")
+                        log(f"⛔ {_stuck_sec}초 동안 아무것도 못 누름 → 막힘 기록 저장 · ESC 눌러봄")
                         if self._keys_ok():
                             self._tap(keyboard.Key.esc)
                         stuck.update(stage=1, t=now)

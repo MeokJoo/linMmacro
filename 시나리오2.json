@@ -381,7 +381,7 @@
       "memo": "메뉴판 열려 있음 → 오른쪽 위 X 닫기 (받는 캐릭터 가림)",
       "when": {
        "image": "마_메뉴X.png",
-       "threshold": 0.9,
+       "threshold": 0.82,
        "pos": null,
        "radius": 0,
        "offset_x": 0,
@@ -399,14 +399,6 @@
        },
        {
         "image": "마_숫자판MAX.png",
-        "threshold": 0.85,
-        "pos": null,
-        "radius": 0,
-        "offset_x": 0,
-        "offset_y": 0
-       },
-       {
-        "image": "마_거래링.png",
         "threshold": 0.85,
         "pos": null,
         "radius": 0,
