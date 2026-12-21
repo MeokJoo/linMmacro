@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "159"
+APP_VERSION = "160"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -5774,7 +5774,17 @@ class ImageMacroApp:
         return False
 
     def _game_monitor(self, mons, recv_h=None):
-        """게임을 돌릴 모니터: 통장(받는 캐릭터) 창이 있는 모니터 (없으면 None)"""
+        """게임을 돌릴 모니터: [화면세팅]에서 정한 모니터 → 통장(받는 캐릭터) 창이 있는 모니터 (없으면 None)"""
+        if not recv_h:
+            try:
+                v = open(os.path.join(BASE_DIR, "게임모니터.txt"), encoding="utf-8").read().strip().split(",")
+                gx, gy = int(v[0]) + 10, int(v[1]) + 10
+                m = next((m for m in mons if m["left"] <= gx < m["left"] + m["width"]
+                          and m["top"] <= gy < m["top"] + m["height"]), None)
+                if m:
+                    return m
+            except Exception:
+                pass
         try:
             pt = None
             if recv_h:
@@ -5835,6 +5845,12 @@ class ImageMacroApp:
                 gm = (self._game_monitor(mons, recvs[0]) if recvs else None) or prim
                 ml, mt, mw, mh = gm["left"], gm["top"], gm["width"], gm["height"]
                 wb = self._work_bottom(ml + mw // 2, mt + mh // 2) or (mt + mh - 48)
+                try:
+                    # 이 모니터를 기억 → 새 게임 창도 항상 이 모니터로 옮김
+                    with open(os.path.join(BASE_DIR, "게임모니터.txt"), "w", encoding="utf-8") as f:
+                        f.write(f"{ml},{mt},{mw},{mh}")
+                except Exception:
+                    pass
                 if len(mons) > 1:
                     L(f"모니터 {len(mons)}개 → 통장 창이 있는 모니터({mw}x{mh})에 세팅" if gm is not prim
                       else f"모니터 {len(mons)}개 → 주 모니터({mw}x{mh})에 세팅 (다른 모니터에서 하려면 통장 창을 그 모니터로 옮기고 다시)")
@@ -6000,6 +6016,17 @@ class ImageMacroApp:
         cx, cy = (L + R) / 2, (T + B) / 2
         # 통장 창이 있는 모니터로 (모니터 여러 개일 때 새 창이 다른 모니터에 떠도)
         mon = self._game_monitor(mons) if len(mons) > 1 else None
+        if mon is None and len(mons) > 1:
+            # 기억한 모니터가 없으면 → 다른 리니지M 창(통장)이 있는 모니터
+            for o in self._other_lineage_rects():
+                ox, oy = (o[0] + o[2]) / 2, (o[1] + o[3]) / 2
+                mon = next((m for m in mons if m["left"] <= ox < m["left"] + m["width"]
+                            and m["top"] <= oy < m["top"] + m["height"]), None)
+                if mon:
+                    break
+        if mon is not None and len(mons) > 1 and not (mon["left"] <= cx < mon["left"] + mon["width"]
+                                                      and mon["top"] <= cy < mon["top"] + mon["height"]):
+            log(f"창 옮기기: 새 창이 다른 모니터에 뜸 → 게임 모니터({mon['width']}x{mon['height']})로")
         if mon is None:
             mon = next((m for m in mons if m["left"] <= cx < m["left"] + m["width"]
                         and m["top"] <= cy < m["top"] + m["height"]), None)
