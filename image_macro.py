@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "145"
+APP_VERSION = "146"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -60,7 +60,7 @@ os.makedirs(IMG_DIR, exist_ok=True)
 STEP_NAMES = {
     "click": "이미지 클릭",
     "click_if": "있으면 클릭",
-    "place_client": "새 창 위쪽 가운데로",
+    "place_client": "새 창 왼쪽 아래로",
     "touch_new": "화면 터치 (새 창 확인 후)",
     "hud_lv_check": "레벨 다시 확인 (게임 화면)",
     "wait_img": "이미지 대기",
@@ -3972,9 +3972,10 @@ class ImageMacroApp:
                                 with mss.mss() as _sc:
                                     _ms = _sc.monitors[1:]
                                 def _topcenter_dist(w):
+                                    # 새 창은 모니터 왼쪽 아래에 둠 → 왼쪽 아래 구석에 가까운 창
                                     cx_ = (w[0] + w[2]) / 2
                                     m_ = min(_ms, key=lambda m: abs(m["left"] + m["width"] / 2 - cx_))
-                                    return abs(m_["left"] + m_["width"] / 2 - cx_) + abs(w[1] - m_["top"]) * 2
+                                    return abs(w[0] - m_["left"]) + abs(m_["top"] + m_["height"] - w[3])
                                 fresh = [min(plain, key=_topcenter_dist)]
                     if fresh:
                         pick = max(fresh, key=lambda w: (w[2] - w[0]) * (w[3] - w[1]))
@@ -5502,7 +5503,7 @@ class ImageMacroApp:
                 else:
                     L("⚠ 접속기를 못 찾았어요 → 접속기를 켜고 로그인 화면(ID·PW 칸)이 보이게 해주세요")
                 L("새 게임 창은 실행(F10)하면 매크로가 " +
-                  ("왼쪽 아래" if globals().get("SHARE") or getattr(self, "_pc_mode", "") == "노트북용" else "위쪽 가운데") +
+                  "왼쪽 아래 (겹치면 안 겹치는 자리)" +
                   "로 옮겨요")
             except Exception as e:
                 L(f"❌ 화면 세팅 오류: {e}")
@@ -5583,7 +5584,7 @@ class ImageMacroApp:
         return bool(rc) and rc[2] - rc[0] < 1000
 
     def _place_new_client(self, log=None):
-        """해상도 800x450으로 줄어든 새 게임 창을 '그 모니터 위쪽 가운데'로 옮김
+        """해상도 800x450으로 줄어든 새 게임 창을 '그 모니터 왼쪽 아래'로 옮김 (겹치면 안 겹치는 다른 자리)
         (사용자가 손으로 하던 것처럼 제목줄을 잡고 끌어서 옮김)"""
         log = log or (lambda m: None)
         try:
@@ -5616,14 +5617,12 @@ class ImageMacroApp:
             mon = min(mons, key=lambda m: (m["left"] + m["width"] / 2 - cx) ** 2 + (m["top"] + m["height"] / 2 - cy) ** 2)
         H = B - T
         # 창 테두리 그림자·살짝 걸치는 정도(30칸)는 겹친 걸로 안 봄 → 지금 집(큰 모니터) 배치는 그대로
-        if getattr(self, "_pc_mode", "데스크탑용") == "노트북용":
+        if True:      # 데스크탑·노트북 모두: 다른 리니지M 창·접속기와 안 겹치게
             _obs = self._other_lineage_rects()
             _lr = self._launcher_rect()
             if _lr:
                 _obs.append(_lr)          # 접속기도 피함 (접속기가 항상 맨 위라 게임 창을 가림)
             others = [(o[0] + 30, o[1] + 30, o[2] - 30, o[3] - 30) for o in _obs]
-        else:
-            others = []          # 데스크탑용: 예전처럼 항상 위쪽 가운데
 
         def ov(x, y):
             return sum(max(0, min(x + W, o[2]) - max(x, o[0])) * max(0, min(y + H, o[3]) - max(y, o[1]))
@@ -5636,9 +5635,8 @@ class ImageMacroApp:
         cands = [("위쪽 가운데", ml + (mw - W) // 2, mt), ("위쪽 오른쪽", ml + mw - W, mt),
                  ("위쪽 왼쪽", ml, mt), ("아래쪽 가운데", ml + (mw - W) // 2, by),
                  ("아래쪽 오른쪽", ml + mw - W, by), ("아래쪽 왼쪽", ml, by)]
-        if getattr(self, "_pc_mode", "데스크탑용") == "노트북용":
-            # 노트북: 왼쪽 아래가 1순위 (겹치면 그때만 다른 자리)
-            cands.sort(key=lambda c: c[0] != "아래쪽 왼쪽")
+        # 왼쪽 아래가 1순위 (겹치면 그때만 다른 자리) — 데스크탑도 같음
+        cands.sort(key=lambda c: c[0] != "아래쪽 왼쪽")
         # 다른 리니지M 창(ewfw·본캐)과 안 겹치는 자리 중 첫 번째 (화면이 작은 노트북용) / 다 겹치면 제일 덜 겹치는 곳
         free = [c for c in cands if ov(c[1], c[2]) == 0]
         where, tx, ty = free[0] if free else min(cands, key=lambda c: ov(c[1], c[2]))
