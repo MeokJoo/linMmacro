@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "155"
+APP_VERSION = "156"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -128,6 +128,12 @@ def lap_transform_steps(steps):
                 sp[kk] = int(round(sp[kk] * k))
 
     def rule(r):
+        if DIST and (str(r.get("memo", "")).startswith("좌측 '선택 대상' 탭 열기")
+                     or str(r.get("memo", "")).startswith("선택 대상 탭 글자가 가려짐")):
+            # 배포판: 통장 머리 위 이름이 이미 보이면 탭 열기 건너뛰고 바로 통장 클릭 (빨리)
+            r["unless"] = list(r.get("unless") or []) + [{
+                "image": "마_ewfw.png", "threshold": float(recv.get("threshold", 0.72)),
+                "pos": None, "radius": 0, "offset_x": 0, "offset_y": 0}]
         _t = r.get("target")
         if isinstance(_t, dict) and _t.get("image") in (recv.get("images") or []) and recv.get("click"):
             # 노트북 받는 캐릭터: 닉네임 아래 머리 쪽을 누름 (안 되면 조금 더 아래 몸)
@@ -2963,7 +2969,8 @@ class ImageMacroApp:
                             self._srv_flag = True
                             return "server_down"
                         log("⛔ 1분 동안 아무것도 못 누름 → 막힘 기록 저장 · ESC 눌러봄")
-                        self._tap(keyboard.Key.esc)
+                        if self._keys_ok():
+                            self._tap(keyboard.Key.esc)
                         stuck.update(stage=1, t=now)
                         continue
                     if stuck["stage"] == 1 and since > 10 and not force_kill:
@@ -3282,7 +3289,7 @@ class ImageMacroApp:
                                     log(f"🛡 '{r['memo']}' — 누를 X가 통장 창 위 → 안 누름")
                                 continue
                             self._click(int(cx), int(cy), r["clicks"])
-                        if r.get("hold_key"):
+                        if r.get("hold_key") and self._keys_ok():
                             keys = parse_key_combo(r["hold_key"])
                             for k in keys:
                                 self.kb.press(k)
@@ -4440,6 +4447,38 @@ class ImageMacroApp:
         except Exception:
             return False
 
+    def _keys_ok(self):
+        """키(ESC 등)를 보내기 전: 맨 앞 창이 통장 창이면 이번 계정 창을 앞으로 → 그래도 통장이면 키 안 보냄
+        (통장 창에 ESC가 가면 '게임 종료?' 창이 떠서 통장이 꺼질 뻔함)"""
+        if sys.platform != "win32":
+            return True
+        try:
+            u = ctypes.windll.user32
+            fg = u.GetAncestor(u.GetForegroundWindow(), 2)
+            if not self._is_receiver_hwnd(fg):
+                return True
+            for h in (getattr(self, "_new_client_hwnd", None), getattr(self, "_client_hwnd", None)):
+                if h and u.IsWindow(h) and not self._is_receiver_hwnd(h):
+                    u.SetForegroundWindow(h)
+                    time.sleep(0.25)
+                    if not self._is_receiver_hwnd(u.GetAncestor(u.GetForegroundWindow(), 2)):
+                        return True
+            rr = self._new_client_rect() if hasattr(self, "_new_client_rect") else None
+            if rr and not self._is_receiver_hwnd(self._root_at(int(rr[0] + (rr[2] - rr[0]) * 0.45), int(rr[1] + 20))):
+                # 이번 계정 창 제목줄 빈 곳을 눌러서 앞으로
+                self._click(int(rr[0] + (rr[2] - rr[0]) * 0.45), int(rr[1] + 20), 1)
+                time.sleep(0.25)
+                if not self._is_receiver_hwnd(u.GetAncestor(u.GetForegroundWindow(), 2)):
+                    return True
+            try:
+                with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                    f.write(time.strftime("%H:%M:%S ") + "🛡 통장 창이 맨 앞 → ESC 등 키를 안 보냄 (통장 종료창 방지)\n")
+            except Exception:
+                pass
+            return False
+        except Exception:
+            return True
+
     def _root_at(self, x, y):
         try:
             import ctypes.wintypes as wt
@@ -4801,12 +4840,15 @@ class ImageMacroApp:
             return True          # Lv80 계정 → Lv1 전용 단계 건너뜀
         if t == "hud_lv_check":
             # 게임 들어간 뒤 왼쪽 위 초상화의 레벨 숫자가 '80'인지 한 번 더 확인 (캐릭터 선택 화면 판단이 틀렸을 때 대비)
+            if getattr(self, "_lv80", False):
+                return True          # 이미 Lv80으로 앎 → 기다리지 않고 바로 다음
             if img_exists("규_HUD레벨80.png"):
                 _t = imread_gray(img_path("규_HUD레벨80.png"))
                 # 노트북은 게임 글자(UI)가 1.25배 → 레벨 숫자 그림도 키워서 찾음
                 _K = float(lap_info().get("k", LAP_K)) if LAPTOP and lap_info() else 1.0
                 if _K != 1.0:
                     _ts = [cv2.resize(_t, None, fx=_k, fy=_k, interpolation=cv2.INTER_LINEAR) for _k in (_K, _K * 0.97, _K * 1.03)]
+                    _ts.append(_t)       # 큰 글자 화면이어도 레벨 숫자는 그대로인 경우
                     _thr = 0.86
                 else:
                     _ts, _thr = [_t], 0.93
@@ -5109,7 +5151,7 @@ class ImageMacroApp:
                     # 게임 화면이 잠깐 보였다가 애니메이션이 시작될 수 있음 → 4초 동안 계속 보여야 끝
                     if not _seen_hud:
                         _seen_hud = time.perf_counter()
-                    elif time.perf_counter() - _seen_hud >= float(s.get("stable", 2.5)):
+                    elif time.perf_counter() - _seen_hud >= float(s.get("stable", 1.5)):
                         break
                     time.sleep(0.4)
                     continue
@@ -5120,7 +5162,7 @@ class ImageMacroApp:
                 self._click(int(rc[0] + (rc[2] - rc[0]) * s["rel"][0]),
                             int(rc[1] + (rc[3] - rc[1]) * s["rel"][1]), 1)
                 _n += 1
-                self._wait(1.0)
+                self._wait(0.8)
             try:
                 with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
                     f.write(time.strftime("%H:%M:%S ") + f"입장 애니메이션 넘기기: {_n}번 클릭 → "
@@ -5414,7 +5456,7 @@ class ImageMacroApp:
                     tries[i] += 1
                     if cx is not None:
                         self._click(int(cx), int(cy), r["clicks"])
-                    if r.get("hold_key"):
+                    if r.get("hold_key") and self._keys_ok():
                         keys = parse_key_combo(r["hold_key"])
                         for k in keys:
                             self.kb.press(k)
