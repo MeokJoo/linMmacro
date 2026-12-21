@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "149"
+APP_VERSION = "150"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -159,7 +159,7 @@ def lap_transform_steps(steps):
             for u in r["unless"]:
                 if u.get("image") in ("마_받는대상이름.png", "마_받는대상목록.png"):
                     u["image"] = "마_ewfw선택됨.png" if u["image"] == "마_받는대상이름.png" else "마_ewfw목록.png"
-        if r.get("unless"):
+        if r.get("unless") and not big_tele_ready():
             # 노트북은 지저성 지도 이동을 안 씀 → 지도 그림 확인은 빼서 빠르게
             r["unless"] = [u for u in r["unless"] if not str(u.get("image", "")).startswith("지_")]
         for _sp in [r.get("when"), r.get("target")] + list(r.get("unless") or []):
@@ -936,6 +936,15 @@ def detect_ui_size():
     except Exception:
         pass
     return None
+
+
+TELE_IMGS = ("지_지저성마을지역.png", "지_목록지저성.png", "지_지도제목지저성.png", "지_이동하기.png",
+             "지_지도.png", "지_아덴대륙.png")
+
+
+def big_tele_ready():
+    """배포판 큰 글자 화면: 큰 화면용 지도 그림이 다 있으면 지저성 지도 이동도 함"""
+    return DIST and all(os.path.isfile(os.path.join(IMG_DIR_LAP, n)) for n in TELE_IMGS)
 
 
 def ui_size_saved():
@@ -2677,7 +2686,7 @@ class ImageMacroApp:
         log(f"===== 스마트 재생 시작: 규칙 {len(always_rules)}개 사용 / 그림 없어서 건너뜀 {len(skipped)}개"
             f" (그림 폴더: {IMG_DIR})")
         for m in skipped:
-            log(f"   건너뜀(그림 없음): {m}")
+            log(f"   건너뜀(그림 없음): {str(m).replace('Pplhmlze', '통장') if DIST else m}")
         if skipped:
             status(f"⚠ 그림이 없는 규칙 {len(skipped)}개 건너뜀 — images 폴더 확인 (실행기록.txt)")
 
@@ -3222,7 +3231,9 @@ class ImageMacroApp:
                         self._auto_shot(frame[3].get("raw"), r["memo"])     # 누르기 직전 화면 자동 저장
                         status(f"▶ {label}: {r['memo']}  ({min(ptr + 1, len(items))}/{len(items)})  (F8 정지)")
                         _memo_show = r['memo']
-                        if LAPTOP and lap_info().get("recv", {}).get("name"):
+                        if DIST:
+                            _memo_show = _memo_show.replace("Pplhmlze", "통장").replace("Pp 쪽", "통장 쪽").replace("ewfw", "통장")
+                        elif LAPTOP and lap_info().get("recv", {}).get("name"):
                             _memo_show = _memo_show.replace("ewfw", lap_info()["recv"]["name"])   # 노트북: 받는 캐릭터 이름으로 보이게
                         log(f"▶ {_memo_show}  클릭 ({cx}, {cy})")
                         if r.get("finish"):
@@ -6002,7 +6013,7 @@ class ImageMacroApp:
     # ================= 서버 리부트(접속 끊김) 자동 복구 =================
     def _tele_on(self):
         """통장 있는 지저성 마을로 지도 이동 (PC만, 지저성이동.txt 에 '끔'이면 안 함)"""
-        if LAPTOP:
+        if LAPTOP and not big_tele_ready():
             return False
         try:
             return open(os.path.join(BASE_DIR, "지저성이동.txt"), encoding="utf-8").read().strip() != "끔"
