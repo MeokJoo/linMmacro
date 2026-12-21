@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "151"
+APP_VERSION = "152"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -957,9 +957,18 @@ def big_tele_ready():
 
 def ui_size_saved():
     try:
-        return open(os.path.join(BASE_DIR, "화면크기.txt"), encoding="utf-8").read().strip()
+        v = open(os.path.join(BASE_DIR, "화면크기.txt"), encoding="utf-8").read().strip()
+        if v:
+            return v
     except Exception:
-        return ""
+        pass
+    # 아직 못 쟀으면 모니터 해상도로: 가로 1920 이하(FHD) → 게임 글자 큼 / 2560(QHD) 이상 → 보통
+    try:
+        if sys.platform == "win32":
+            return "큼" if ctypes.windll.user32.GetSystemMetrics(0) <= 2000 else "보통"
+    except Exception:
+        pass
+    return ""
 
 
 def img_path(name):
