@@ -11785,6 +11785,158 @@
        "after_rule": ""
       },
       {
+       "use_click_at": false,
+       "click_at": null,
+       "hold_key": "",
+       "hold_sec": 1.0,
+       "clicks": 1,
+       "finish": false,
+       "max_tries": 0,
+       "fallback_at": null,
+       "fallback_use_walk": false,
+       "fallback_times": 2,
+       "teleport": true,
+       "memo": "지도: 월드맵에서 고른 뒤 '이동하기'",
+       "when": {
+        "image": "지_이동하기.png",
+        "threshold": 0.8,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       "target": {
+        "image": "지_이동하기.png",
+        "threshold": 0.8,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       "unless": [],
+       "cooldown": 4,
+       "max_fires": 3,
+       "after_rule": "지도: 월드맵에서 '지저성 마을' 클릭"
+      },
+      {
+       "use_click_at": false,
+       "click_at": null,
+       "hold_key": "",
+       "hold_sec": 1.0,
+       "clicks": 1,
+       "finish": false,
+       "max_tries": 0,
+       "fallback_at": null,
+       "fallback_use_walk": false,
+       "fallback_times": 2,
+       "teleport": true,
+       "memo": "지도: 월드맵에서 '지저성 마을' 클릭",
+       "when": {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       "target": {
+        "image": "지_월드맵지저성.png",
+        "threshold": 0.78,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 6,
+        "offset_y": -32
+       },
+       "unless": [
+        {
+         "image": "지_이동하기.png",
+         "threshold": 0.8,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        },
+        {
+         "image": "지_지도제목지저성.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        }
+       ],
+       "cooldown": 3,
+       "max_fires": 3,
+       "after_rule": ""
+      },
+      {
+       "use_click_at": false,
+       "click_at": null,
+       "hold_key": "",
+       "hold_sec": 1.0,
+       "clicks": 1,
+       "finish": false,
+       "max_tries": 0,
+       "fallback_at": null,
+       "fallback_use_walk": false,
+       "fallback_times": 2,
+       "teleport": true,
+       "memo": "지도: '월드맵' 탭 누르기",
+       "when": {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       "target": {
+        "image": "지_월드맵탭.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       "unless": [
+        {
+         "image": "지_월드맵지저성.png",
+         "threshold": 0.78,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        },
+        {
+         "image": "지_지도제목지저성.png",
+         "threshold": 0.85,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        },
+        {
+         "image": "지_목록지저성.png",
+         "threshold": 0.8,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        },
+        {
+         "image": "지_이동하기.png",
+         "threshold": 0.8,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        }
+       ],
+       "cooldown": 4,
+       "max_fires": 2,
+       "after_rule": ""
+      },
+      {
        "scroll": 0,
        "use_click_at": false,
        "click_at": null,
@@ -11830,11 +11982,19 @@
          "radius": 0,
          "offset_x": 0,
          "offset_y": 0
+        },
+        {
+         "image": "지_월드맵지저성.png",
+         "threshold": 0.78,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
         }
        ],
        "cooldown": 8,
        "max_fires": 3,
-       "after_rule": ""
+       "after_rule": "지도: '월드맵' 탭 누르기"
       },
       {
        "scroll": 0,
@@ -11930,7 +12090,7 @@
        ],
        "cooldown": 2.0,
        "max_fires": 2,
-       "after_rule": "우편함 끝 → 닫기",
+       "after_rule": "지도: '아덴 대륙' 탭 누르기",
        "after_gap": 0,
        "drag": [
         0,
@@ -11987,7 +12147,7 @@
        ],
        "cooldown": 2.0,
        "max_fires": 2,
-       "after_rule": "우편함 끝 → 닫기",
+       "after_rule": "지도: '아덴 대륙' 탭 누르기",
        "after_gap": 0,
        "drag": [
         0,
@@ -12044,7 +12204,7 @@
        ],
        "cooldown": 2.0,
        "max_fires": 2,
-       "after_rule": "우편함 끝 → 닫기",
+       "after_rule": "지도: '아덴 대륙' 탭 누르기",
        "after_gap": 0,
        "drag": [
         0,
@@ -12101,7 +12261,7 @@
        ],
        "cooldown": 2.0,
        "max_fires": 2,
-       "after_rule": "우편함 끝 → 닫기",
+       "after_rule": "지도: '아덴 대륙' 탭 누르기",
        "after_gap": 0,
        "drag": [
         0,
@@ -12158,7 +12318,7 @@
        ],
        "cooldown": 2.0,
        "max_fires": 2,
-       "after_rule": "우편함 끝 → 닫기",
+       "after_rule": "지도: '아덴 대륙' 탭 누르기",
        "after_gap": 0,
        "drag": [
         0,
@@ -12215,7 +12375,7 @@
        ],
        "cooldown": 2.0,
        "max_fires": 2,
-       "after_rule": "우편함 끝 → 닫기",
+       "after_rule": "지도: '아덴 대륙' 탭 누르기",
        "after_gap": 0,
        "drag": [
         0,
@@ -12272,7 +12432,7 @@
        ],
        "cooldown": 2.0,
        "max_fires": 2,
-       "after_rule": "우편함 끝 → 닫기",
+       "after_rule": "지도: '아덴 대륙' 탭 누르기",
        "after_gap": 0,
        "drag": [
         0,
@@ -12329,7 +12489,7 @@
        ],
        "cooldown": 2.0,
        "max_fires": 2,
-       "after_rule": "우편함 끝 → 닫기",
+       "after_rule": "지도: '아덴 대륙' 탭 누르기",
        "after_gap": 0,
        "drag": [
         0,
@@ -12386,7 +12546,7 @@
        ],
        "cooldown": 2.0,
        "max_fires": 2,
-       "after_rule": "우편함 끝 → 닫기",
+       "after_rule": "지도: '아덴 대륙' 탭 누르기",
        "after_gap": 0,
        "drag": [
         0,
