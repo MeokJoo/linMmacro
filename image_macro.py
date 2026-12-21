@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "176"
+APP_VERSION = "177"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -5282,7 +5282,7 @@ class ImageMacroApp:
                     # 게임 화면이 잠깐 보였다가 애니메이션이 시작될 수 있음 → 4초 동안 계속 보여야 끝
                     if not _seen_hud:
                         _seen_hud = time.perf_counter()
-                    elif time.perf_counter() - _seen_hud >= float(s.get("stable", 1.5)):
+                    elif time.perf_counter() - _seen_hud >= float(s.get("stable", 4.0)):
                         break
                     time.sleep(0.4)
                     continue
@@ -5293,7 +5293,7 @@ class ImageMacroApp:
                 # 내 캐릭터 위(게임 화면 한가운데)를 누름 → 애니메이션은 넘어가고 캐릭터는 안 움직임
                 self._click(int(rc[0] + CHAR_CENTER[0]), int(rc[1] + CHAR_CENTER[1]), 1)
                 _n += 1
-                self._wait(0.8)
+                self._wait(1.5)
             try:
                 with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
                     f.write(time.strftime("%H:%M:%S ") + f"입장 애니메이션 넘기기: {_n}번 클릭 → "

@@ -11741,50 +11741,6 @@
        "after_rule": ""
       },
       {
-       "scroll": 0,
-       "use_click_at": false,
-       "click_at": null,
-       "hold_key": "",
-       "hold_sec": 1.0,
-       "clicks": 1,
-       "finish": false,
-       "max_tries": 0,
-       "fallback_at": null,
-       "fallback_use_walk": false,
-       "fallback_times": 2,
-       "teleport": true,
-       "memo": "지도: 목록의 '69. 지저성 마을' 클릭",
-       "when": {
-        "image": "지_목록지저성.png",
-        "threshold": 0.8,
-        "pos": null,
-        "radius": 0,
-        "offset_x": 0,
-        "offset_y": 0
-       },
-       "target": {
-        "image": "지_목록지저성.png",
-        "threshold": 0.8,
-        "pos": null,
-        "radius": 0,
-        "offset_x": 0,
-        "offset_y": 0
-       },
-       "unless": [
-        {
-         "image": "지_지도제목지저성.png",
-         "threshold": 0.85,
-         "pos": null,
-         "radius": 0,
-         "offset_x": 0,
-         "offset_y": 0
-        }
-       ],
-       "cooldown": 2.0,
-       "max_fires": 6,
-       "after_rule": ""
-      },
-      {
        "use_click_at": false,
        "click_at": null,
        "hold_key": "",
@@ -11868,14 +11824,6 @@
         {
          "image": "지_지도제목지저성.png",
          "threshold": 0.85,
-         "pos": null,
-         "radius": 0,
-         "offset_x": 0,
-         "offset_y": 0
-        },
-        {
-         "image": "지_목록지저성.png",
-         "threshold": 0.8,
          "pos": null,
          "radius": 0,
          "offset_x": 0,
