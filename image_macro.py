@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "152"
+APP_VERSION = "153"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -6513,6 +6513,10 @@ class ImageMacroApp:
             v = hsv[..., 2]
             thr = max(150, int(np.percentile(v, 93)))
             m = ((v >= thr) & (hsv[..., 1] <= 150)).astype(np.uint8)   # 글자는 흰색·하늘색 (풀숲 같은 진한 색 빼기)
+            # 진한 파란 이름(혈맹원 등)도 글자로 봄
+            mb = ((hsv[..., 0] >= 95) & (hsv[..., 0] <= 125) & (hsv[..., 1] >= 120) & (v >= 140)).astype(np.uint8)
+            if int(mb.sum()) >= 12 and int(mb.sum()) > int(m.sum()):
+                m = mb
             # 글자는 가운데쪽에 모여 있음 → 가운데 가로줄과 겹치는 덩어리만 남김 (가장자리 배경 밝은 점 빼기)
             n, lab, stats, _c = cv2.connectedComponentsWithStats(m, 8)
             keep = np.zeros_like(m)
