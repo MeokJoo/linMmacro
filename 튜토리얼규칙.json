@@ -11667,6 +11667,57 @@
        "fallback_use_walk": false,
        "fallback_times": 2,
        "teleport": true,
+       "memo": "지도: 이미 지저성 마을 (지도 왼쪽 위 '지저성 마을') → 지도 닫기, 이동 안 함",
+       "when": {
+        "image": "지_지도제목지저성.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         60,
+         120,
+         220,
+         170
+        ]
+       },
+       "target": {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 91,
+        "offset_y": 0
+       },
+       "unless": [
+        {
+         "image": "지_이동하기.png",
+         "threshold": 0.8,
+         "pos": null,
+         "radius": 0,
+         "offset_x": 0,
+         "offset_y": 0
+        }
+       ],
+       "cooldown": 3,
+       "max_fires": 3,
+       "after_rule": "",
+       "tele_here": true
+      },
+      {
+       "scroll": 0,
+       "use_click_at": false,
+       "click_at": null,
+       "hold_key": "",
+       "hold_sec": 1.0,
+       "clicks": 1,
+       "finish": false,
+       "max_tries": 0,
+       "fallback_at": null,
+       "fallback_use_walk": false,
+       "fallback_times": 2,
+       "teleport": true,
        "memo": "지도: '지저성 마을' 골라짐 → 이동하기",
        "when": {
         "image": "지_지도제목지저성.png",

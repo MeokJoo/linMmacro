@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "158"
+APP_VERSION = "159"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -976,6 +976,9 @@ def lap_info():
         _LAPINFO = {}
     return _LAPINFO
 
+
+# 게임 창(제목줄 포함) 왼쪽 위 기준 내 캐릭터 자리 = 게임 화면 한가운데
+CHAR_CENTER = (405, 250)
 
 _UI_NAMES = ("마_소지품버튼.png", "s2_거래글자.png", "마_메뉴버튼.png", "마_우편함.png", "s2_선택대상탭.png", "규_AUTO.png")
 
@@ -2699,6 +2702,7 @@ class ImageMacroApp:
     def _run_smart(self, s, templates):
         """스마트 재생: ① 규칙(보이면 바로) → ② 녹화 동작 → ③ 반복 동작 → ④ 도움 규칙 → ⑤ 녹화 위치 클릭.
         막혀도 멈추지 않고 계속 확인. '끝' 규칙이 실행되거나 최대 시간이 지나면 다음 단계로."""
+        self._tele_here = False          # 계정마다: 아직 지저성 마을인지 모름
         items = s.get("items", [])
         window = max(1, int(s.get("window", 6)))
         factor = float(s.get("fallback_factor", 1.5))
@@ -3080,7 +3084,10 @@ class ImageMacroApp:
                             continue
                         if r.get("teleport") and not self._tele_on():
                             continue        # 지저성 마을로 이동 꺼짐
-                        if r.get("need") and self._tele_on() and seen(r["need"]) is None:
+                        if r.get("teleport") and getattr(self, "_tele_here", False):
+                            continue        # 이미 지저성 마을에 있음 (지도에서 확인함) → 지도 이동 안 함
+                        if r.get("need") and self._tele_on() and not getattr(self, "_tele_here", False) \
+                                and seen(r["need"]) is None:
                             continue        # 통장 있는 마을(지저성)에 도착해야 통장 찾기 시작
                         if r.get("pause_need") and not sticky.get("need") and seen(r["pause_need"]) is not None:
                             sticky["need"] = True     # 한 번이라도 보였을 때만 쉬기 적용
@@ -3309,6 +3316,8 @@ class ImageMacroApp:
                             for k in reversed(keys):
                                 self.kb.release(k)
                         used[rid] = time.perf_counter()
+                        if r.get("tele_here"):
+                            self._tele_here = True      # 지도에 '지저성 마을'이 떠 있음 = 이미 여기 → 이동 안 함
                         fired_count[rid] = fired_count.get(rid, 0) + 1
                         fired_names.add(r["memo"])
                         for _mk in r.get("marks", []) or []:
@@ -5230,8 +5239,8 @@ class ImageMacroApp:
                 if _n >= int(s.get("max_clicks", 8)):
                     time.sleep(0.5)
                     continue
-                self._click(int(rc[0] + (rc[2] - rc[0]) * s["rel"][0]),
-                            int(rc[1] + (rc[3] - rc[1]) * s["rel"][1]), 1)
+                # 내 캐릭터 위(게임 화면 한가운데)를 누름 → 애니메이션은 넘어가고 캐릭터는 안 움직임
+                self._click(int(rc[0] + CHAR_CENTER[0]), int(rc[1] + CHAR_CENTER[1]), 1)
                 _n += 1
                 self._wait(0.8)
             try:
@@ -5246,8 +5255,12 @@ class ImageMacroApp:
                 # 게임 창 기준 위치 (창이 어디에 떠도 같은 곳) — 창을 못 찾으면 원래 좌표
                 rc = self._new_client_rect()
                 if rc:
-                    self._click(int(rc[0] + (rc[2] - rc[0]) * s["rel"][0]),
-                                int(rc[1] + (rc[3] - rc[1]) * s["rel"][1]), s.get("clicks", 1))
+                    if "애니메이션" in s.get("memo", ""):
+                        # 입장 애니메이션 넘기기 → 내 캐릭터 위(한가운데) → 캐릭터 안 움직임
+                        self._click(int(rc[0] + CHAR_CENTER[0]), int(rc[1] + CHAR_CENTER[1]), s.get("clicks", 1))
+                    else:
+                        self._click(int(rc[0] + (rc[2] - rc[0]) * s["rel"][0]),
+                                    int(rc[1] + (rc[3] - rc[1]) * s["rel"][1]), s.get("clicks", 1))
                     return True
                 if not s.get("x") and not s.get("y"):
                     return True        # 게임 창을 못 찾음 + 대신 누를 좌표도 없음 → 그냥 넘어감 (화면 구석 클릭 방지)

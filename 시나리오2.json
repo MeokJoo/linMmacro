@@ -467,6 +467,57 @@
       "fallback_use_walk": false,
       "fallback_times": 2,
       "teleport": true,
+      "memo": "지도: 이미 지저성 마을 (지도 왼쪽 위 '지저성 마을') → 지도 닫기, 이동 안 함",
+      "when": {
+       "image": "지_지도제목지저성.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        60,
+        120,
+        220,
+        170
+       ]
+      },
+      "target": {
+       "image": "지_지도.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 91,
+       "offset_y": 0
+      },
+      "unless": [
+       {
+        "image": "지_이동하기.png",
+        "threshold": 0.8,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "cooldown": 3,
+      "max_fires": 3,
+      "after_rule": "우편함 끝 → 닫기",
+      "tele_here": true
+     },
+     {
+      "scroll": 0,
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "teleport": true,
       "memo": "지도: '지저성 마을' 골라짐 → 이동하기",
       "when": {
        "image": "지_지도제목지저성.png",
@@ -4817,15 +4868,15 @@
      },
      {
       "scroll": 0,
-      "memo": "입장 애니메이션 → 캐릭터 7시 방향 살짝 클릭",
+      "memo": "입장 애니메이션 → 내 캐릭터(화면 가운데) 클릭",
       "when": null,
       "target": {
        "image": "규_기준_타이틀.png",
        "threshold": 0.9,
        "pos": null,
        "radius": 0,
-       "offset_x": 319,
-       "offset_y": 271
+       "offset_x": 340,
+       "offset_y": 227
       },
       "unless": [
        {
