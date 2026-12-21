@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "143"
+APP_VERSION = "145"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1382,6 +1382,16 @@ class ImageMacroApp:
         ttk.Button(sf3, text="🖥 화면세팅", command=self.layout_setup).pack(side="left", padx=2)
         ttk.Button(sf3, text="🏦 통장 계정", command=self._ask_recv_account).pack(side="left", padx=2)
         ttk.Button(sf3, text="🧪 복구 시험", command=self._recover_test).pack(side="left", padx=2)
+        self.tele_var = tk.BooleanVar(value=self._tele_on())
+
+        def _tele_toggle():
+            try:
+                with open(os.path.join(BASE_DIR, "지저성이동.txt"), "w", encoding="utf-8") as f:
+                    f.write("켬" if self.tele_var.get() else "끔")
+            except Exception:
+                pass
+            self.set_status("🗺 지저성 마을로 지도 이동 " + ("켬" if self.tele_var.get() else "끔"), "#74b9ff")
+        ttk.Checkbutton(sf3, text="🗺지저성", variable=self.tele_var, command=_tele_toggle).pack(side="left", padx=2)
         if DIST:
             ttk.Button(sf3, text="⚙ 처음 설정", command=self._dist_setup).pack(side="left", padx=2)
         try:
@@ -2893,6 +2903,10 @@ class ImageMacroApp:
                             continue        # 진행도: 지금 퀘스트 단계의 규칙이 아님
                         if not self._rule_ok(r, now, used.get(rid, 0), fired_count.get(rid, 0), fired_names):
                             continue
+                        if r.get("teleport") and not self._tele_on():
+                            continue        # 지저성 마을로 이동 꺼짐
+                        if r.get("need") and self._tele_on() and seen(r["need"]) is None:
+                            continue        # 통장 있는 마을(지저성)에 도착해야 통장 찾기 시작
                         if r.get("pause_need") and not sticky.get("need") and seen(r["pause_need"]) is not None:
                             sticky["need"] = True     # 한 번이라도 보였을 때만 쉬기 적용
                         if r.get("pause_if") and (sticky.get("need") or not r.get("pause_need")) \
@@ -3080,7 +3094,18 @@ class ImageMacroApp:
                             cx = cy = None
                         if r.get("pre_delay") and cx is not None:
                             self._wait(float(r["pre_delay"]))      # 화면이 안정될 때까지 잠깐 기다렸다가 누름
-                        if cx is not None and r.get("scroll"):
+                        if cx is not None and r.get("drag"):
+                            # 그 자리를 누른 채로 끌기 (목록 내리기)
+                            _dx, _dy = r["drag"]
+                            self.ms.position = (int(cx), int(cy))
+                            self._wait(0.1)
+                            self.ms.press(mouse.Button.left)
+                            for _k in range(1, 13):
+                                self.ms.position = (int(cx + _dx * _k / 12), int(cy + _dy * _k / 12))
+                                time.sleep(0.03)
+                            self._wait(0.15)
+                            self.ms.release(mouse.Button.left)
+                        elif cx is not None and r.get("scroll"):
                             # 마우스를 그 자리에 두고 휠 굴리기 (+ 위로 / - 아래로)
                             self.ms.position = (int(cx), int(cy))
                             self._wait(0.15)
@@ -5828,6 +5853,15 @@ class ImageMacroApp:
             threading.Thread(target=self._recover_server, daemon=True).start()
 
     # ================= 서버 리부트(접속 끊김) 자동 복구 =================
+    def _tele_on(self):
+        """통장 있는 지저성 마을로 지도 이동 (PC만, 지저성이동.txt 에 '끔'이면 안 함)"""
+        if LAPTOP:
+            return False
+        try:
+            return open(os.path.join(BASE_DIR, "지저성이동.txt"), encoding="utf-8").read().strip() != "끔"
+        except Exception:
+            return True
+
     def _srv_log(self, m):
         try:
             with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:

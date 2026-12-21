@@ -411,6 +411,14 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -427,6 +435,324 @@
       "after_rule": "우편함 끝 → 닫기",
       "before_rule": "거래창: A 거래",
       "finish": false,
+      "after_gap": 1.0
+     },
+     {
+      "scroll": 0,
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "teleport": true,
+      "memo": "지도: '지저성 마을' 골라짐 → 이동하기",
+      "when": {
+       "image": "지_지도제목지저성.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "지_이동하기.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "unless": [],
+      "cooldown": 6,
+      "max_fires": 4,
+      "after_rule": "우편함 끝 → 닫기"
+     },
+     {
+      "scroll": 0,
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "teleport": true,
+      "memo": "지도: 목록의 '69. 지저성 마을' 클릭",
+      "when": {
+       "image": "지_목록지저성.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "지_목록지저성.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "unless": [
+       {
+        "image": "지_지도제목지저성.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "cooldown": 2.5,
+      "max_fires": 6,
+      "after_rule": "우편함 끝 → 닫기"
+     },
+     {
+      "scroll": 0,
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "teleport": true,
+      "memo": "지도: '아덴 대륙' 탭 누르기",
+      "when": {
+       "image": "지_지도.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "지_아덴대륙.png",
+       "threshold": 0.75,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "unless": [
+       {
+        "image": "지_목록지저성.png",
+        "threshold": 0.8,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도제목지저성.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "cooldown": 4,
+      "max_fires": 3,
+      "after_rule": "우편함 끝 → 닫기"
+     },
+     {
+      "scroll": 0,
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "teleport": true,
+      "memo": "지도: 왼쪽 목록을 아래로 내리기 (지저성 마을 찾기)",
+      "when": {
+       "image": "지_지도.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "지_지도.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -597,
+       "offset_y": 330
+      },
+      "unless": [
+       {
+        "image": "지_목록지저성.png",
+        "threshold": 0.8,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도제목지저성.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "cooldown": 2,
+      "max_fires": 15,
+      "after_rule": "지도: '아덴 대륙' 탭 누르기",
+      "after_gap": 1.5,
+      "drag": [
+       0,
+       -230
+      ]
+     },
+     {
+      "scroll": -6,
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "teleport": true,
+      "memo": "지도: 왼쪽 목록을 휠로 내리기 (끌기가 안 먹을 때)",
+      "when": {
+       "image": "지_지도.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "지_지도.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -597,
+       "offset_y": 330
+      },
+      "unless": [
+       {
+        "image": "지_목록지저성.png",
+        "threshold": 0.8,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도제목지저성.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "cooldown": 2,
+      "max_fires": 15,
+      "after_rule": "지도: 왼쪽 목록을 아래로 내리기 (지저성 마을 찾기)",
+      "after_gap": 1.2
+     },
+     {
+      "scroll": 0,
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "teleport": true,
+      "memo": "지저성 마을이 아님 → 오른쪽 위 작은 지도 열기",
+      "when": {
+       "image": "마_메뉴버튼.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "마_메뉴버튼.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -40,
+       "offset_y": 70
+      },
+      "unless": [
+       {
+        "image": "지_지저성마을지역.png",
+        "threshold": 0.8,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "지_지도.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "cooldown": 8,
+      "max_fires": 4,
+      "after_rule": "우편함 끝 → 닫기",
       "after_gap": 1.0
      },
      {
@@ -617,6 +943,14 @@
         539,
         82
        ]
+      },
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
       }
      },
      {
@@ -686,7 +1020,15 @@
         200
        ]
       },
-      "pc_only": true
+      "pc_only": true,
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -762,6 +1104,14 @@
         539,
         82
        ]
+      },
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
       }
      },
      {
@@ -839,7 +1189,15 @@
         200
        ]
       },
-      "pc_only": true
+      "pc_only": true,
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -1016,7 +1374,15 @@
       "fallback_times": 2,
       "max_fires": 5,
       "after_rule": "우편함 끝 → 닫기",
-      "before_rule": "받는 창(B): 거래 신청 → 수락"
+      "before_rule": "받는 창(B): 거래 신청 → 수락",
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -1099,7 +1465,15 @@
       "fallback_times": 2,
       "max_fires": 5,
       "after_rule": "우편함 끝 → 닫기",
-      "before_rule": "받는 창(B): 거래 신청 → 수락"
+      "before_rule": "받는 창(B): 거래 신청 → 수락",
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -2267,7 +2641,15 @@
       "max_fires": 0,
       "after_rule": "우편함 끝 → 닫기",
       "before_rule": "거래창: A 거래",
-      "shared_cd": true
+      "shared_cd": true,
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -2442,7 +2824,15 @@
       "after_rule": "ewfw 캐릭터 클릭",
       "before_rule": "거래창: A 거래",
       "shared_cd": true,
-      "after_gap": 2.5
+      "after_gap": 2.5,
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -2616,7 +3006,15 @@
       "max_fires": 0,
       "after_rule": "우편함 끝 → 닫기",
       "before_rule": "거래창: A 거래",
-      "shared_cd": true
+      "shared_cd": true,
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -2790,7 +3188,15 @@
       "max_fires": 0,
       "after_rule": "우편함 끝 → 닫기",
       "before_rule": "거래창: A 거래",
-      "shared_cd": true
+      "shared_cd": true,
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -2962,7 +3368,15 @@
       "max_fires": 0,
       "after_rule": "우편함 끝 → 닫기",
       "before_rule": "거래창: A 거래",
-      "shared_cd": true
+      "shared_cd": true,
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -3014,6 +3428,14 @@
         539,
         82
        ]
+      },
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
       }
      },
      {
@@ -3067,7 +3489,15 @@
         200
        ]
       },
-      "pc_only": true
+      "pc_only": true,
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -4182,7 +4612,15 @@
       "max_fires": 0,
       "after_rule": "우편함 끝 → 닫기",
       "idle_after": 5,
-      "before_rule": "거래창: A 거래"
+      "before_rule": "거래창: A 거래",
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -4288,7 +4726,15 @@
       "max_fires": 0,
       "after_rule": "우편함 끝 → 닫기",
       "idle_after": 5,
-      "before_rule": "거래창: A 거래"
+      "before_rule": "거래창: A 거래",
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -4394,7 +4840,15 @@
       "max_fires": 0,
       "after_rule": "우편함 끝 → 닫기",
       "idle_after": 5,
-      "before_rule": "거래창: A 거래"
+      "before_rule": "거래창: A 거래",
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      },
      {
       "scroll": 0,
@@ -4499,7 +4953,15 @@
       "max_fires": 0,
       "after_rule": "우편함 끝 → 닫기",
       "idle_after": 5,
-      "before_rule": "거래창: A 거래"
+      "before_rule": "거래창: A 거래",
+      "need": {
+       "image": "지_지저성마을지역.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      }
      }
     ]
    },
