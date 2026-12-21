@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "168"
+APP_VERSION = "169"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -5589,10 +5589,29 @@ class ImageMacroApp:
             if not rc:
                 return None, None, 0.0
             return find_best_for_window(t, thr_, (rc[0] - 5, rc[1] - 5, rc[2] + 5, rc[3] + 5), None, strict=True)
+        placed = not s.get("fix_res")
+        last_place = 0.0
+        place_tries = 0
         while not self.stop_flag.is_set():
             if self._corner():
                 return True
             too_big = None
+            if not placed and place_tries < 3 and time.perf_counter() - last_place > 2.0:
+                # '화면을 터치해 주세요' 누르기 전에: 새 창을 먼저 (해상도 맞추고) 왼쪽 아래 자리로
+                last_place = time.perf_counter()
+                place_tries += 1
+                rc0 = self._new_client_rect()
+                if rc0 and rc0[2] - rc0[0] < RES_FIX_W:
+                    def _lg0(m):
+                        try:
+                            with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                                f.write(time.strftime("%H:%M:%S ") + m + "\n")
+                        except Exception:
+                            pass
+                    placed = bool(self._place_new_client(_lg0)) or placed
+                    if placed:
+                        self._wait(0.8)
+                        continue
             if s.get("max_width"):
                 # 새 게임 창이 800x450보다 큼(해상도가 다른 계정) → 해상도를 800x450으로 바꿔 보고, 그래도 크면 에러
                 rc_ = self._new_client_rect()
@@ -5608,7 +5627,7 @@ class ImageMacroApp:
                         _lg(f"게임 창이 큼 (가로 {rc_[2] - rc_[0]}) → 800x450으로 바꾸기")
                         self._ensure_1280(_lg)
                         self._close_res_panel()
-                        self._place_new_client(_lg)
+                        placed = bool(self._place_new_client(_lg)) or placed
                         deadline = time.perf_counter() + s.get("timeout", 20)
                         continue
                     if rc_[2] - rc_[0] > s["max_width"]:
@@ -6114,7 +6133,7 @@ class ImageMacroApp:
         where, tx, ty = free[0] if free else min(cands, key=lambda c: ov(c[1], c[2]))
         if others and not free:
             log("창 옮기기: 화면이 작아서 어디로 가도 다른 리니지M 창과 겹침 → 제일 덜 겹치는 곳으로")
-        if abs(L - tx) <= 15 and abs(T - ty) <= 15:
+        if abs(L - tx) <= 30 and abs(T - ty) <= 30:
             log(f"창 옮기기: 이미 {where}에 있음")
             return True
         # 1) Windows 명령으로 바로 옮기기 (끌기보다 확실함)
@@ -6128,7 +6147,7 @@ class ImageMacroApp:
                                                       0x0001 | 0x0004)      # NOSIZE | NOZORDER
                     time.sleep(0.6)
                     rc2 = self._new_client_rect()
-                    if rc2 and abs(rc2[0] - tx) <= 20 and abs(rc2[1] - ty) <= 20:
+                    if rc2 and abs(rc2[0] - tx) <= 30 and abs(rc2[1] - ty) <= 30:
                         log(f"창 옮기기: {where}로 옮김 ({rc2[0]},{rc2[1]})")
                         return True
                     if rc2:
@@ -6153,7 +6172,7 @@ class ImageMacroApp:
             if not rc2:
                 break
             L, T, R, B = rc2
-            if abs(L - tx) <= 20 and abs(T - ty) <= 20:
+            if abs(L - tx) <= 30 and abs(T - ty) <= 30:
                 log(f"창 옮기기: {where}로 옮김 ({L},{T})")
                 return True
         log("창 옮기기: 다 못 옮김 → 그대로 진행")
