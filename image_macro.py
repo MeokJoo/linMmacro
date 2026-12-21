@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "137"
+APP_VERSION = "139"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -6283,45 +6283,238 @@ class ImageMacroApp:
             cv2.imencode(".png", img)[1].tofile(os.path.join(USER_IMG_DIR, n))
         _CTPL.clear()
 
+    def _acc_manager(self):
+        """계정 관리: 아이디·비번 칸에 넣고 [추가] / 목록에서 골라 [삭제] / 여러 개 붙여넣기"""
+        par = getattr(self, "_setup_win", None) or self.root
+        w = tk.Toplevel(par)
+        w.title("계정 관리")
+        w.attributes("-topmost", True)
+        f = ttk.Frame(w, padding=10)
+        f.pack(fill="both", expand=True)
+        top = ttk.Frame(f)
+        top.pack(fill="x")
+        ttk.Label(top, text="아이디").pack(side="left")
+        e_id = ttk.Entry(top, width=18)
+        e_id.pack(side="left", padx=(4, 10))
+        ttk.Label(top, text="비밀번호").pack(side="left")
+        e_pw = ttk.Entry(top, width=18)
+        e_pw.pack(side="left", padx=4)
+        info = ttk.Label(f, text="", foreground="#0b5394")
+        cols = ("no", "id", "pw", "lv", "last")
+        tv = ttk.Treeview(f, columns=cols, show="headings", height=16, selectmode="extended")
+        for c, t, wd in zip(cols, ("#", "아이디", "비밀번호", "레벨", "마지막 접속·결과"), (40, 130, 110, 50, 260)):
+            tv.heading(c, text=t)
+            tv.column(c, width=wd, anchor="w")
+
+        def load():
+            tv.delete(*tv.get_children())
+            head, body = acc_table_load()
+            _ok, _why, ent = perm_info() if DIST else (True, "", {"계정수": 9999})
+            lim = int(ent.get("계정수", 50)) if _ok else 0
+            for i, r in enumerate(body, 1):
+                last = (r[6] or "") + ("  " + r[4] if r[4] else "")
+                tag = ("over",) if DIST and i > lim else ()
+                tv.insert("", "end", iid=r[1], values=(i, r[1], r[2], r[5], last), tags=tag)
+            tv.tag_configure("over", foreground="#b2bec3")
+            info.configure(text=f"계정 {len(body)}개" + (f" · 허가 {lim}개까지 (회색 줄은 안 돌림)" if DIST else ""))
+
+        def add(_e=None):
+            i, pw = e_id.get().strip(), e_pw.get().strip()
+            if not i or not pw:
+                messagebox.showinfo("계정 관리", "아이디와 비밀번호를 둘 다 넣어 주세요", parent=w)
+                return
+            head, body = acc_table_load()
+            for r in body:
+                if r[1] == i:
+                    r[2] = pw
+                    break
+            else:
+                body.append(["", i, pw] + [""] * (len(head) - 3))
+            acc_table_save(head, body)
+            e_id.delete(0, "end")
+            e_pw.delete(0, "end")
+            e_id.focus_set()
+            load()
+            self._refresh_setup()
+
+        def delete():
+            sel = set(tv.selection())
+            if not sel:
+                return
+            if not messagebox.askyesno("계정 관리", f"고른 계정 {len(sel)}개를 지울까요?", parent=w):
+                return
+            head, body = acc_table_load()
+            acc_table_save(head, [r for r in body if r[1] not in sel])
+            load()
+            self._refresh_setup()
+
+        def from_file():
+            from tkinter import filedialog
+            fp = filedialog.askopenfilename(parent=w, title="계정 파일 (메모장 txt / 엑셀에서 저장한 csv)",
+                                            filetypes=[("텍스트·CSV", "*.txt *.csv"), ("모든 파일", "*.*")])
+            if not fp:
+                return
+            txt = ""
+            for enc in ("utf-8-sig", "cp949"):
+                try:
+                    txt = open(fp, encoding=enc).read()
+                    break
+                except Exception:
+                    continue
+            self._add_accounts_text(txt, w)
+            load()
+
+        ttk.Button(top, text="추가 (Enter)", command=add).pack(side="left", padx=6)
+        e_pw.bind("<Return>", add)
+        e_id.bind("<Return>", lambda e: e_pw.focus_set())
+        tv.pack(fill="both", expand=True, pady=6)
+        info.pack(anchor="w")
+        bot = ttk.Frame(f)
+        bot.pack(fill="x", pady=(6, 0))
+        form = os.path.join(BASE_DIR, "계정목록.csv")
+
+        def open_form():
+            if not os.path.exists(form):
+                with open(form, "w", encoding="utf-8-sig", newline="") as ff:
+                    ff.write("아이디,비밀번호\n")
+            try:
+                os.startfile(form)          # 엑셀(또는 메모장)로 열림
+            except Exception as e:
+                messagebox.showinfo("양식", f"이 파일을 열어 적어 주세요:\n{form}\n({e})", parent=w)
+
+        def load_form():
+            if not os.path.exists(form):
+                messagebox.showinfo("양식", "먼저 [① 엑셀 양식 열기]로 양식을 만들고 적어 주세요.", parent=w)
+                return
+            txt = ""
+            for enc in ("utf-8-sig", "cp949"):
+                try:
+                    txt = open(form, encoding=enc).read()
+                    break
+                except Exception:
+                    continue
+            self._add_accounts_text(txt, w)
+            load()
+        fb = ttk.LabelFrame(f, text=" 여러 개 한꺼번에 (엑셀 양식) ", padding=6)
+        fb.pack(fill="x", pady=(8, 0))
+        ttk.Label(fb, text="① 양식을 열어 A열=아이디, B열=비밀번호 로 적고 저장(Ctrl+S) → 엑셀 닫기 → ② 불러오기",
+                  foreground="#0b5394").pack(anchor="w")
+        fbb = ttk.Frame(fb)
+        fbb.pack(anchor="w", pady=(4, 0))
+        ttk.Button(fbb, text="① 엑셀 양식 열기", command=open_form).pack(side="left")
+        ttk.Button(fbb, text="② 양식 불러오기", command=load_form).pack(side="left", padx=6)
+        ttk.Button(bot, text="고른 계정 삭제", command=delete).pack(side="left")
+        ttk.Button(bot, text="여러 개 붙여넣기", command=lambda: (self._paste_accounts(), w.after(500, load))).pack(side="left", padx=6)
+        ttk.Button(bot, text="파일에서 불러오기", command=from_file).pack(side="left")
+        ttk.Label(f, text="※ 위에서부터 순서대로 돌립니다. 비번이 틀린 계정은 다음 날부터 자동으로 건너뜁니다.",
+                  foreground="#666").pack(anchor="w", pady=(6, 0))
+        load()
+        e_id.focus_set()
+
+    def _add_accounts_text(self, txt, parent):
+        """여러 줄 글 → 계정 추가 (한 줄에 아이디 비번)"""
+        head, body = acc_table_load()
+        idx = {r[1].strip(): r for r in body if len(r) > 1}
+        add = upd = bad = 0
+        for line in txt.splitlines():
+            parts = [x for x in re.split(r"[\s,;]+", line.strip()) if x]
+            if not parts or parts[0] in ("아이디", "ID", "id"):
+                continue
+            if len(parts) < 2:
+                bad += 1
+                continue
+            i, pw = parts[0], parts[1]
+            if i in idx:
+                if idx[i][2] != pw:
+                    idx[i][2] = pw
+                    upd += 1
+                continue
+            row = ["", i, pw] + [""] * (len(head) - 3)
+            body.append(row)
+            idx[i] = row
+            add += 1
+        acc_table_save(head, body)
+        messagebox.showinfo("계정 넣기", f"새로 넣음 {add}개 · 비번 바뀜 {upd}개" + (f" · 형식이 틀린 줄 {bad}개" if bad else "")
+                            + f"\n지금 계정 {len(body)}개", parent=parent)
+        self._refresh_setup()
+
     def _paste_accounts(self):
         """계정 붙여넣기 → accounts.csv 에 추가 (한 줄에 '아이디 비번')"""
         w = tk.Toplevel(getattr(self, "_setup_win", None) or self.root)
         w.title("계정 붙여넣기")
         w.attributes("-topmost", True)
-        ttk.Label(w, text="한 줄에 계정 하나씩:  아이디 비밀번호   (띄어쓰기·쉼표·탭 아무거나)\n"
-                          "이미 있는 아이디는 비밀번호만 바뀝니다.", justify="left").pack(anchor="w", padx=10, pady=(10, 4))
+        ttk.Label(w, text="한 줄에 계정 하나씩 '아이디 비밀번호'\n"
+                          "예)  abc123 mypass1\n      def456 mypass2\n"
+                          "엑셀에서 아이디·비번 두 칸을 같이 복사해 붙여넣어도 됩니다.", justify="left").pack(anchor="w", padx=10, pady=(10, 4))
         tx = tk.Text(w, width=50, height=18)
         tx.pack(padx=10)
 
+        tx.insert("1.0", "")
+
         def save():
-            head, body = acc_table_load()
-            idx = {r[1].strip(): r for r in body if len(r) > 1}
-            add = upd = bad = 0
-            for line in tx.get("1.0", "end").splitlines():
-                parts = [x for x in re.split(r"[\s,]+", line.strip()) if x]
-                if not parts:
-                    continue
-                if len(parts) < 2:
-                    bad += 1
-                    continue
-                i, pw = parts[0], parts[1]
-                if i in idx:
-                    if idx[i][2] != pw:
-                        idx[i][2] = pw
-                        upd += 1
-                    continue
-                row = ["", i, pw] + [""] * (len(head) - 3)      # 생성시각 비움 (오늘 만든 계정으로 보고 건너뛰지 않게)
-                body.append(row)
-                idx[i] = row
-                add += 1
-            acc_table_save(head, body)
-            _ok, _why, ent = perm_info()
-            lim = ent.get("계정수", 50) if _ok else "?"
-            messagebox.showinfo("계정 붙여넣기", f"추가 {add}개 · 비번 바뀜 {upd}개" + (f" · 형식 틀림 {bad}줄" if bad else "")
-                                + f"\n지금 계정 {len(body)}개 (허가: {lim}개까지)", parent=w)
+            self._add_accounts_text(tx.get("1.0", "end"), w)
             w.destroy()
-            self._refresh_setup()
         ttk.Button(w, text="저장", command=save).pack(pady=8)
+
+    def _check_setup(self):
+        """설정 확인: 지금 상태를 하나씩 검사해서 ✅/❌ 와 고치는 방법을 보여 줌"""
+        par = getattr(self, "_setup_win", None) or self.root
+        res = []
+
+        def add(ok, name, tip=""):
+            res.append(("✅" if ok else ("⚠" if ok is None else "❌"), name, "" if ok else tip))
+        ok, why, ent = perm_info() if DIST else (True, "", {})
+        add(ok, "사용 허가" + (f" ({ent.get('이름', '')}, 계정 {ent.get('계정수', 50)}개까지)" if ok else ""),
+            why + " → ①의 PC번호를 관리자에게 보내고, 등록되면 1분 뒤 다시 확인")
+        if sys.platform == "win32":
+            try:
+                dpi = ctypes.windll.user32.GetDpiForSystem()
+                add(dpi == 96, f"윈도우 화면 배율 100% (지금 {round(dpi / 96 * 100)}%)",
+                    "바탕화면 오른쪽 클릭 → 디스플레이 설정 → 배율 100% 로 바꾸고 로그아웃/재부팅")
+            except Exception:
+                pass
+        t = imread_gray(img_path("s2_idlabel.png")) if img_exists("s2_idlabel.png") else None
+        lx = find_on_screen(t, 0.8)[0] if t is not None else None
+        add(lx is not None, "접속기가 화면에 보임", "외부 접속기(P25P32)를 켜 두세요 (다른 창에 가리지 않게)")
+        add(bool(self._recv_account()), "통장 계정 입력됨", "② [입력]")
+        nwin = len(self._list_lineage_hwnds())
+        add(nwin >= 1, f"리니지M 창 {nwin}개 켜짐 (통장 창)", "통장 캐릭터로 게임에 들어가 두세요")
+        for nm, label, tip in (("마_ewfw.png", "③ 통장 머리 위 이름", "통장이 보이는 화면에서 ③ [찍기]를 다시"),
+                               ("마_ewfw목록.png", "④ 선택 대상 목록 이름", "통장을 선택한 뒤 ④ [찍기]"),
+                               ("마_ewfw선택됨.png", "⑤ 위쪽 가운데 대상 이름", "통장을 선택한 뒤 ⑤ [찍기]")):
+            if not os.path.isfile(os.path.join(USER_IMG_DIR, nm)):
+                add(False, label + " 그림", tip)
+                continue
+            tt = imread_gray(os.path.join(USER_IMG_DIR, nm))
+            v = find_on_screen(tt, 0.75)[2] if tt is not None else 0
+            if v >= 0.75:
+                add(True, f"{label} — 지금 화면에서 찾음 (일치도 {v:.2f})")
+            else:
+                add(None, f"{label} 그림 있음 — 지금 화면엔 안 보임 (일치도 {v:.2f})",
+                    "그 이름이 보이는 화면에서 다시 확인하세요. 보이는데도 못 찾으면 글자만 딱 맞게 다시 찍기")
+        try:
+            body = acc_table_load()[1]
+        except Exception:
+            body = []
+        add(len(body) > 0, f"계정 {len(body)}개 들어 있음", "⑥ [계정 관리]에서 추가")
+        add(os.path.exists(os.path.join(BASE_DIR, "화면세팅함.txt")), "화면세팅 함", "⑦ [하기]")
+        w = tk.Toplevel(par)
+        w.title("설정 확인")
+        w.attributes("-topmost", True)
+        f = ttk.Frame(w, padding=10)
+        f.pack()
+        for mark, name, tip in res:
+            r = ttk.Frame(f)
+            r.pack(fill="x", anchor="w", pady=1)
+            ttk.Label(r, text=mark, width=3).pack(side="left")
+            ttk.Label(r, text=name).pack(side="left")
+            if tip:
+                ttk.Label(f, text="      → " + tip, foreground="#d63031", wraplength=560, justify="left").pack(anchor="w")
+        bad = sum(1 for m, _, _ in res if m == "❌")
+        ttk.Label(f, text=("모두 준비됨! 매크로 창에서 [실행] 하세요." if bad == 0 else f"❌ {bad}개를 고쳐 주세요.")
+                  + "\n⚠ 는 지금 화면에 안 보여서 확인을 못 한 것 (통장·이름이 보이는 화면에서 다시 확인)",
+                  foreground="#0b5394", justify="left").pack(anchor="w", pady=(8, 0))
+        ttk.Button(f, text="다시 확인", command=lambda: (w.destroy(), self._check_setup())).pack(pady=(8, 0))
 
     def _refresh_setup(self):
         try:
@@ -6365,22 +6558,54 @@ class ImageMacroApp:
             self.root.clipboard_append(me)
             messagebox.showinfo("PC번호", f"복사했습니다: {me}\n관리자에게 보내 주세요.", parent=w)
 
-        def cap(names, guide):
-            img = self._snip(guide)
-            if img is not None:
-                self._save_user_imgs(img, names)
-            self._refresh_setup()
+        def cap(names, guide, example, how):
+            # 예시 그림(빨간 네모)을 먼저 보여 주고 → [찍기 시작]
+            import base64
+            g = tk.Toplevel(w)
+            g.title("이렇게 찍으세요")
+            g.attributes("-topmost", True)
+            ttk.Label(g, text=how, justify="left", font=("맑은 고딕", 10, "bold")).pack(anchor="w", padx=10, pady=(10, 4))
+            ep = os.path.join(BASE_DIR, "안내그림", example)
+            try:
+                im = cv2.imdecode(np.fromfile(ep, np.uint8), cv2.IMREAD_COLOR)
+                ph = tk.PhotoImage(data=base64.b64encode(cv2.imencode(".png", im)[1].tobytes()))
+                lb = tk.Label(g, image=ph)
+                lb.image = ph
+                lb.pack(padx=10)
+            except Exception:
+                ttk.Label(g, text="(예시 그림 없음 — 업데이트.bat 실행)").pack()
+            ttk.Label(g, text="빨간 네모처럼 '이름 글자만' 딱 맞게 드래그하세요. 너무 크게 잡으면 배경까지 들어가 못 찾을 수 있어요.\n"
+                              "[찍기 시작]을 누르면 화면이 멈춘 사진으로 바뀝니다 → 마우스로 드래그 → 저장 (취소는 ESC)",
+                      foreground="#555", justify="left").pack(anchor="w", padx=10, pady=6)
+            bf = ttk.Frame(g)
+            bf.pack(pady=(0, 10))
+
+            def go():
+                g.destroy()
+                img = self._snip(guide)
+                if img is not None:
+                    self._save_user_imgs(img, names)
+                    messagebox.showinfo("저장", "저장했습니다. ⑧ [확인]으로 잘 찾는지 볼 수 있어요.", parent=w)
+                self._refresh_setup()
+            ttk.Button(bf, text="찍기 시작", command=go).pack(side="left", padx=6)
+            ttk.Button(bf, text="취소", command=g.destroy).pack(side="left", padx=6)
 
         row("pc", f"① PC번호 [{me}] → 관리자에게 보내기", "복사", copy_id)
         row("recv", "② 통장 계정 (서버 리부트 뒤 자동 로그인용)", "입력", lambda: (self._ask_recv_account(), self._refresh_setup()))
-        row("head", "③ 통장 머리 위 이름 찍기 (게임에서 통장이 보이게)", "찍기",
-            lambda: cap(["마_ewfw.png", "마_ewfw2.png", "마_ewfw3.png"], "통장 캐릭터 머리 위 이름 글자만 딱 맞게 드래그"))
-        row("list", "④ 왼쪽 '선택 대상' 목록의 통장 이름 찍기 (통장을 선택한 뒤)", "찍기",
-            lambda: cap(["마_ewfw목록.png"], "왼쪽 선택 대상 목록에 있는 통장 이름 글자만 드래그"))
-        row("sel", "⑤ 위쪽 가운데 선택된 대상 이름 찍기 (통장을 선택한 뒤)", "찍기",
+        row("head", "③ 통장 머리 위 이름 (아무 계정 화면에서 통장이 보일 때)", "찍기",
+            lambda: cap(["마_ewfw.png", "마_ewfw2.png", "마_ewfw3.png"], "통장 캐릭터 머리 위 이름 글자만 딱 맞게 드래그",
+                        "3_머리위이름.jpg",
+                        "③ 계정 캐릭터로 접속한 게임 화면에서, 옆에 서 있는 통장 캐릭터 머리 위의\n    하늘색 이름 글자를 찍습니다."))
+        row("list", "④ 왼쪽 '선택 대상' 목록 이름 (통장을 한 번 클릭한 뒤)", "찍기",
+            lambda: cap(["마_ewfw목록.png"], "왼쪽 '선택 대상' 목록의 통장 이름 글자만 드래그",
+                        "4_선택대상목록.jpg",
+                        "④ 같은 화면에서 통장 캐릭터를 한 번 클릭하면, 왼쪽 '선택 대상' 탭에\n    '1  통장이름' 이 생깁니다. 그 이름 글자를 찍습니다."))
+        row("sel", "⑤ 위쪽 가운데 이름 (통장을 한 번 클릭한 뒤)", "찍기",
             lambda: cap(["마_ewfw선택됨.png", "s2_ewfw선택됨.png", "s2_ewfw대상.png"],
-                        "화면 위쪽 가운데 검은 띠에 나온 통장 이름 글자만 드래그"))
-        row("acc", "⑥ 계정 넣기 (아이디 비번)", "붙여넣기", self._paste_accounts)
+                        "화면 위쪽 가운데 검은 띠의 통장 이름 글자만 드래그",
+                        "5_위쪽가운데이름.jpg",
+                        "⑤ 통장을 클릭했을 때 화면 위쪽 가운데 검은 띠(Ⓜ 표시 옆)에 나오는\n    통장 이름 글자를 찍습니다."))
+        row("acc", "⑥ 계정 넣기·보기·지우기", "계정 관리", self._acc_manager)
         def _lay():
             try:
                 open(os.path.join(BASE_DIR, "화면세팅함.txt"), "w").write(time.strftime("%Y-%m-%d %H:%M:%S"))
@@ -6389,6 +6614,7 @@ class ImageMacroApp:
             self.layout_setup()
             self.root.after(500, self._refresh_setup)
         row("lay", "⑦ 화면세팅 (통장 창 왼쪽 위·접속기 오른쪽 위로)", "하기", _lay)
+        row("chk", "⑧ 설정 확인 (빠진 것·틀린 것 알려 줌)", "확인", self._check_setup)
         ttk.Label(f, text="※ 다 되면 매크로 창에서 [실행]. 처음에는 계정 몇 개만 넣고 돌려 보세요.\n"
                           "※ 찍은 그림은 '내그림' 폴더에 저장되고 업데이트해도 지워지지 않아요.",
                   foreground="#555", justify="left").pack(anchor="w", pady=(8, 0))
@@ -6405,6 +6631,7 @@ class ImageMacroApp:
             st = {"pc": ok, "recv": bool(self._recv_account()), "head": ue("마_ewfw.png"),
                   "list": ue("마_ewfw목록.png"), "sel": ue("마_ewfw선택됨.png"), "acc": nacc > 0,
                   "lay": os.path.exists(os.path.join(BASE_DIR, "화면세팅함.txt"))}
+            st["chk"] = all(st.values())
             for k, v in st.items():
                 labs[k].configure(text="✅" if v else "⬜")
             stat.configure(text=("허가됨: " + str(ent.get("이름", "")) + f" · 계정 {ent.get('계정수', 50)}개까지") if ok
