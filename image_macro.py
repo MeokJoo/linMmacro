@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "160"
+APP_VERSION = "161"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -976,6 +976,9 @@ def lap_info():
         _LAPINFO = {}
     return _LAPINFO
 
+
+# 게임 창 가로가 이보다 크면 800x450이 아님 → 해상도 바꾸기 시도 (800x450 창은 가로 818~890)
+RES_FIX_W = 920
 
 # 게임 창(제목줄 포함) 왼쪽 위 기준 내 캐릭터 자리 = 게임 화면 한가운데
 CHAR_CENTER = (405, 250)
@@ -2920,7 +2923,7 @@ class ImageMacroApp:
             return (cv2.cvtColor(raw_, cv2.COLOR_BGRA2GRAY), box["left"], box["top"], extra)
 
         _rc = self._new_client_rect()
-        if _rc and _rc[2] - _rc[0] >= 1000:
+        if _rc and _rc[2] - _rc[0] >= RES_FIX_W:
             # 창이 아직 큼 = 해상도가 안 바뀜 → 여기서 직접 1280x720으로 바꿔봄
             log(f"게임 창이 큼 (가로 {_rc[2] - _rc[0]}) → 해상도 800x450으로 바꾸기 시도")
             self._ensure_1280(log)
@@ -5008,7 +5011,7 @@ class ImageMacroApp:
                 self._wait(2.0)                     # 창이 막 떴을 때 바로 누르지 않음
                 rc = self._new_client_rect()
                 if rc:
-                    self._res_skip = rc[2] - rc[0] < 1000       # 이미 1280x720 크기
+                    self._res_skip = rc[2] - rc[0] < RES_FIX_W  # 이미 800x450 크기
                 else:
                     self._res_skip = bool(getattr(self, "_small_res", False))
             if getattr(self, "_res_skip", False):
@@ -5588,7 +5591,7 @@ class ImageMacroApp:
             if s.get("max_width"):
                 # 새 게임 창이 800x450보다 큼(해상도가 다른 계정) → 해상도를 800x450으로 바꿔 보고, 그래도 크면 에러
                 rc_ = self._new_client_rect()
-                if rc_ and rc_[2] - rc_[0] > s["max_width"]:
+                if rc_ and rc_[2] - rc_[0] > min(int(s["max_width"]), RES_FIX_W):
                     if s.get("fix_res") and not fixed_res:
                         fixed_res = True
                         def _lg(m):
@@ -5603,7 +5606,8 @@ class ImageMacroApp:
                         self._place_new_client(_lg)
                         deadline = time.perf_counter() + s.get("timeout", 20)
                         continue
-                    too_big = rc_
+                    if rc_[2] - rc_[0] > s["max_width"]:
+                        too_big = rc_          # 아주 큼(1280 등) → 해상도 실패로 봄 / 조금 큰 건 그대로 진행
             oks = [] if too_big else [ok_tpl] + [templates.get(n) if templates.get(n) is not None else
                               (imread_gray(img_path(n)) if img_exists(n) else None) for n in s.get("ok_more", [])]
             for kk, base in [(kk, b) for b in oks if b is not None for kk in (s.get("ok_scales") or [1.0])]:
@@ -5754,8 +5758,8 @@ class ImageMacroApp:
             u.SetWindowPos(h, 0, int(x), int(y), 0, 0, 0x0001 | 0x0004)   # NOSIZE | NOZORDER
             time.sleep(0.4)
             r = self._win_rect(h)
-            if r and abs(r[0] - x) <= 12 and abs(r[1] - y) <= 12:
-                return True
+            if r and abs(r[0] - x) <= 30 and abs(r[1] - y) <= 30:
+                return True             # 창 테두리 그림자 등으로 몇 칸 어긋나는 건 OK
             if r:                                                 # 끌어서 옮기기
                 sx, sy = int(r[0] + (r[2] - r[0]) * 0.45), int(r[1] + 18)
                 self.ms.position = (sx, sy)
@@ -5768,7 +5772,7 @@ class ImageMacroApp:
                 self.ms.release(mouse.Button.left)
                 time.sleep(0.4)
                 r = self._win_rect(h)
-                return bool(r) and abs(r[0] - x) <= 15 and abs(r[1] - y) <= 15
+                return bool(r) and abs(r[0] - x) <= 30 and abs(r[1] - y) <= 30
         except Exception:
             pass
         return False
@@ -5859,7 +5863,7 @@ class ImageMacroApp:
                     if self.stop_flag.is_set():
                         break
                     r = self._win_rect(h)
-                    if r and r[2] - r[0] >= 1000:
+                    if r and r[2] - r[0] >= RES_FIX_W:
                         L(f"{nm} 창이 큼 (가로 {r[2] - r[0]}) → 800x450으로 바꿈")
                         u.ShowWindow(h, 9)
                         try:
@@ -5955,7 +5959,7 @@ class ImageMacroApp:
             return None
         for attempt in range(2):
             rc = self._new_client_rect()
-            if not rc or rc[2] - rc[0] < 1000:
+            if not rc or rc[2] - rc[0] < RES_FIX_W:
                 return True
             if find_on_screen(T["cancel"], 0.9)[0] is None:          # 판이 닫혀 있으면 ≡부터
                 L(f"해상도 바꾸기 {attempt + 1}번째: ≡ → 게임 해상도")
@@ -5984,7 +5988,7 @@ class ImageMacroApp:
                 time.sleep(0.3)
             time.sleep(2.0)                                           # 창 크기 바뀔 시간
         rc = self._new_client_rect()
-        return bool(rc) and rc[2] - rc[0] < 1000
+        return bool(rc) and rc[2] - rc[0] < RES_FIX_W
 
     def _place_new_client(self, log=None):
         """해상도 800x450으로 줄어든 새 게임 창을 '그 모니터 왼쪽 아래'로 옮김 (겹치면 안 겹치는 다른 자리)
