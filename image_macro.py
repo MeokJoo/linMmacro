@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "153"
+APP_VERSION = "154"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -7083,6 +7083,14 @@ class ImageMacroApp:
             else:
                 self.ui(lambda: self.set_status("정지됨", "#dfe6e9"))
 
+    def _share_on(self):
+        """계정나눔.txt 가 '같이'인지 (노트북이 PC 담당 계정도 함)"""
+        try:
+            with open(os.path.join(BASE_DIR, "계정나눔.txt"), encoding="utf-8-sig") as f:
+                return any(l.strip().startswith("같이") for l in f if not l.strip().startswith("#"))
+        except Exception:
+            return False
+
     def _owner(self):
         if DIST:
             return "PC"
@@ -7307,6 +7315,18 @@ class ImageMacroApp:
                     except Exception:
                         pass
                     break
+                if (cfg.get("acc_source") != "csv" and getattr(self, "_chain_mode", "") == "s1"
+                        and getattr(self, "_chain_on", True) and self._owner() == "노트북"
+                        and self._share_on() and not getattr(self, "_chain_share", False)):
+                    # 새 계정 만들기 중에 계정나눔이 '같이'로 바뀜 → 시나리오2로 가서 PC 남은 계정도 함
+                    self._chain_next = "s2"
+                    self._chain_share = True
+                    try:
+                        with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                            f.write(time.strftime("%H:%M:%S ") + "🤝 계정나눔 '같이' → 시나리오2로 돌아가 PC 남은 계정도 함\n")
+                    except Exception:
+                        pass
+                    break
                 if getattr(self, "_upd_pending", False):
                     # 업데이트 기다리는 중 → 계정 하나 끝난 지금 멈춤 (게임 창이 안 남게)
                     self.stop_flag.set()
@@ -7338,6 +7358,7 @@ class ImageMacroApp:
                         # 오늘 할 계정 다 끝냄 → 시나리오1(새 계정 만들기)로 넘어감 (05시 되면 다시 시나리오2)
                         self._chain_next = "s1"
                         self._chain_day = _day
+                        self._chain_share = self._share_on()
                         try:
                             with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
                                 f.write(time.strftime("%H:%M:%S ") + "시나리오2 오늘 계정 다 끝냄 → 시나리오1(새 계정 만들기)로 넘어감\n")
