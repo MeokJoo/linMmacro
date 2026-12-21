@@ -1,0 +1,4333 @@
+{
+ "version": 2,
+ "account_source": "csv",
+ "steps": [
+  {
+   "type": "click",
+   "memo": "접속기 ID 칸 (ID 글자 오른쪽)",
+   "image": "s2_idlabel.png",
+   "timeout": 60,
+   "threshold": 0.8,
+   "clicks": 1,
+   "offset_x": 160,
+   "offset_y": 0,
+   "radius": 0
+  },
+  {
+   "type": "clear",
+   "memo": "남아있는 내용 전체 삭제",
+   "count": 30
+  },
+  {
+   "type": "type_id",
+   "memo": "계정목록 아이디"
+  },
+  {
+   "type": "click_pos",
+   "x": 206,
+   "y": 266,
+   "clicks": 1,
+   "memo": "접속기 PW 칸"
+  },
+  {
+   "type": "clear",
+   "memo": "남아있는 내용 전체 삭제",
+   "count": 30
+  },
+  {
+   "type": "type_pw",
+   "memo": "계정목록 비밀번호"
+  },
+  {
+   "type": "click_pos",
+   "x": 231,
+   "y": 349,
+   "clicks": 1,
+   "memo": "접속하기·게임 추가 실행"
+  },
+  {
+   "type": "sleep",
+   "seconds": 3.0,
+   "memo": "접속 결과 문구 바뀔 때까지 (이전 문구 남아 있음)"
+  },
+  {
+   "type": "check_error",
+   "memo": "로그인 결과: 실패·'이미 실행 중' 문구면 다음 계정 / 그 외는 진행",
+   "image": "s2_loginfail.png",
+   "ok_image": "s2_loginok.png",
+   "threshold": 0.75,
+   "timeout": 20,
+   "on_error": "next_account",
+   "goto_image": "s2_idlabel.png",
+   "err_scales": [
+    1.0,
+    0.95,
+    1.05,
+    1.1,
+    0.9
+   ],
+   "ok_scales": [
+    1.0,
+    0.95,
+    1.05,
+    1.1,
+    0.9
+   ],
+   "timeout_ok": true,
+   "err_more": [
+    [
+     "s2_이미실행.png",
+     1.0
+    ]
+   ]
+  },
+  {
+   "type": "check_error",
+   "memo": "'화면을 터치해 주세요': 800x450 창이면 터치 / 창이 크면 800x450으로 바꾸고 터치 (안 바뀌면 게임 닫고 다음 계정)",
+   "image": "09_화면터치.png",
+   "ok_image": "s2_touch.png",
+   "threshold": 0.65,
+   "timeout": 120,
+   "on_error": "next_account",
+   "goto_image": "s2_idlabel.png",
+   "err_scales": [
+    1.0,
+    0.95,
+    1.05,
+    1.1,
+    0.9,
+    1.15,
+    1.2,
+    1.25,
+    1.3
+   ],
+   "ok_scales": [
+    1.0,
+    0.97,
+    1.03,
+    0.94,
+    1.06
+   ],
+   "click_ok": true,
+   "close_client": true,
+   "fail_text": "해상도 안 맞음",
+   "err_threshold": 0.8,
+   "ok_more": [
+    "s2_touch2.png"
+   ],
+   "err_more": [
+    [
+     "s2_touch.png",
+     1.15
+    ],
+    [
+     "s2_touch.png",
+     1.2
+    ],
+    [
+     "s2_touch.png",
+     1.25
+    ],
+    [
+     "s2_touch.png",
+     1.3
+    ],
+    [
+     "s2_touch2.png",
+     1.15
+    ],
+    [
+     "s2_touch2.png",
+     1.2
+    ],
+    [
+     "s2_touch2.png",
+     1.25
+    ],
+    [
+     "s2_touch2.png",
+     1.3
+    ]
+   ],
+   "max_width": 1000,
+   "fix_res": true
+  },
+  {
+   "type": "place_client",
+   "memo": "새 게임 창을 모니터 위쪽 가운데로 옮기기"
+  },
+  {
+   "type": "check_error",
+   "memo": "'클래스를 선택해 주세요' = 캐릭터 없음 → 게임 X · 다음 계정",
+   "image": "s2_noclass.png",
+   "ok_image": "s2_enter.png",
+   "threshold": 0.7,
+   "timeout": 60,
+   "on_error": "next_account",
+   "goto_image": "s2_idlabel.png",
+   "close_dx": 1076.5,
+   "close_dy": -58,
+   "fail_text": "캐릭터 없음",
+   "err_scales": [
+    1.026,
+    1.0,
+    1.05,
+    0.95,
+    1.1,
+    1.2,
+    1.25,
+    1.3
+   ],
+   "ok_more": [
+    "s2_lv80.png"
+   ],
+   "ok_scales": [
+    1.0,
+    0.97,
+    1.03
+   ],
+   "close_client": true
+  },
+  {
+   "type": "click",
+   "memo": "캐릭터 선택 → 입장하기",
+   "image": "s2_enter.png",
+   "timeout": 60,
+   "threshold": 0.85,
+   "clicks": 1,
+   "offset_x": 0,
+   "offset_y": 0,
+   "radius": 0
+  },
+  {
+   "type": "sleep",
+   "seconds": 8.0,
+   "memo": "입장 후 화면 뜰 때까지"
+  },
+  {
+   "type": "click_pos",
+   "x": 0,
+   "y": 0,
+   "clicks": 1,
+   "memo": "애니메이션 넘기기 클릭 ① (Lv1, 있으면)",
+   "only_if": "lv1",
+   "rel": [
+    0.44,
+    0.6
+   ]
+  },
+  {
+   "type": "sleep",
+   "seconds": 2.0,
+   "memo": "애니메이션 넘어가는 시간",
+   "only_if": "lv1"
+  },
+  {
+   "type": "hud_lv_check",
+   "timeout": 10,
+   "memo": "게임 화면 왼쪽 위 레벨이 80인지 다시 확인"
+  },
+  {
+   "type": "smart",
+   "memo": "시나리오2 — 출석 · 우편함 · 다이아 사용 · ewfw에게 거래 · 종료",
+   "items": [],
+   "assist": {
+    "memo": "",
+    "rules": []
+   },
+   "always": {
+    "memo": "",
+    "rules": [
+     {
+      "scroll": 0,
+      "memo": "죽음 → '사망 패널티' 창 → 재시작",
+      "when": {
+       "image": "규_사망패널티.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "scales": [
+        0.8,
+        1.0
+       ]
+      },
+      "target": {
+       "image": "규_재시작.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "scales": [
+        0.8,
+        1.0
+       ]
+      },
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 4,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": ""
+     },
+     {
+      "scroll": 0,
+      "memo": "퀘스트창이 접혀 있음(>) → 펼치기",
+      "when": {
+       "image": "규_퀘스트창닫힘.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        0,
+        105,
+        60,
+        160
+       ]
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 3,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "",
+      "before_rule": "",
+      "finish": false
+     },
+     {
+      "scroll": 0,
+      "memo": "아이템 정보 창이 열려 있음 → X 닫기",
+      "when": {
+       "image": "마_아이템정보창.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 24,
+       "offset_y": -37
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "",
+      "before_rule": "",
+      "finish": false
+     },
+     {
+      "scroll": 0,
+      "memo": "메뉴판 열려 있음 → 오른쪽 위 X 닫기 (받는 캐릭터 가림)",
+      "when": {
+       "image": "마_메뉴X.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_거래링.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_모두받기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 3,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 4,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "거래창: A 거래",
+      "finish": false,
+      "after_gap": 1.0
+     },
+     {
+      "scroll": 0,
+      "memo": "마무리·거래 중 AUTO 켜져 있음 → 끄기",
+      "when": {
+       "image": "마_소지품버튼.png",
+       "threshold": 0.75,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        552,
+        32,
+        814,
+        91
+       ]
+      },
+      "target": {
+       "image": "규_기준_타이틀.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 604,
+       "offset_y": 367
+      },
+      "unless": [
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 6,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "",
+      "auto_on_check": true,
+      "before_rule": "",
+      "finish": false
+     },
+     {
+      "scroll": 0,
+      "memo": "채팅 이모티콘 창이 열려 있음 → X 닫기",
+      "when": {
+       "image": "규_채팅창.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 115,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "",
+      "before_rule": "",
+      "finish": false
+     },
+     {
+      "scroll": 0,
+      "memo": "숫자판 MAX 후 0 → 다이아 없음 → 클라이언트 X",
+      "when": {
+       "image": "s2_숫자0.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "규_기준_타이틀.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 731,
+       "offset_y": 6
+      },
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 3,
+      "after_rule": "숫자판: MAX",
+      "after_gap": 1.5
+     },
+     {
+      "scroll": 0,
+      "memo": "ewfw 메뉴 → 거래",
+      "when": {
+       "image": "s2_거래글자.png",
+       "threshold": 0.75,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_거래링.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 12,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 4,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "거래창: A 거래",
+      "shared_cd": true,
+      "also": {
+       "image": "s2_ewfw선택됨.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        289,
+        32,
+        539,
+        82
+       ]
+      }
+     },
+     {
+      "scroll": 0,
+      "memo": "ewfw 메뉴 → 거래",
+      "when": {
+       "image": "s2_거래글자2.png",
+       "threshold": 0.75,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_거래링.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_거래글자.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 12,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 4,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "거래창: A 거래",
+      "shared_cd": true,
+      "also": {
+       "image": "s2_ewfw선택됨.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        289,
+        32,
+        539,
+        82
+       ]
+      }
+     },
+     {
+      "scroll": 0,
+      "memo": "왼쪽 퀘스트·선택 대상 창이 접혀 있음 → (노트북) '>' 눌러 펼치기",
+      "when": {
+       "image": "노_왼쪽창접힘.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        0,
+        120,
+        70,
+        178
+       ]
+      },
+      "target": {
+       "image": "노_왼쪽창접힘.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        0,
+        120,
+        70,
+        178
+       ]
+      },
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_선택대상탭.png",
+        "threshold": 0.8,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_선택대상탭_꺼짐.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 8,
+      "after_rule": "",
+      "lap_only": true
+     },
+     {
+      "scroll": 0,
+      "memo": "좌측 '선택 대상' 탭 열기",
+      "when": {
+       "image": "s2_선택대상탭.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        76,
+        116,
+        208,
+        145
+       ]
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_인벤.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         552,
+         344,
+         633,
+         419
+        ]
+       },
+       {
+        "image": "마_ewfw목록.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 4,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 5,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "받는 창(B): 거래 신청 → 수락"
+     },
+     {
+      "scroll": 0,
+      "memo": "좌측 '선택 대상' 탭 열기 (꺼진 탭)",
+      "when": {
+       "image": "s2_선택대상탭_꺼짐.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_인벤.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         552,
+         344,
+         633,
+         419
+        ]
+       },
+       {
+        "image": "마_ewfw목록.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 4,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 5,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "받는 창(B): 거래 신청 → 수락"
+     },
+     {
+      "scroll": 0,
+      "memo": "선택 대상 탭 글자가 가려짐 → 정해진 자리 누르기 (노트북)",
+      "when": null,
+      "target": {
+       "image": "규_기준_타이틀.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 113,
+       "offset_y": 125
+      },
+      "unless": [
+       {
+        "image": "마_ewfw목록.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_메뉴X.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 5,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 4,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "받는 창(B): 거래 신청 → 수락",
+      "lap_only": true,
+      "after_gap": 4
+     },
+     {
+      "scroll": 0,
+      "memo": "Pplhmlze 안 보임 → 게라드 기준으로 Pp 쪽으로 걷기 (노트북)",
+      "when": null,
+      "target": {
+       "image": "s2_게라드이름.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -127,
+       "offset_y": 48,
+       "area": [
+        0,
+        40,
+        660,
+        500
+       ]
+      },
+      "unless": [
+       {
+        "image": "마_ewfw.png",
+        "threshold": 0.72,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw2.png",
+        "threshold": 0.72,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw3.png",
+        "threshold": 0.72,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw목록.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_받는대상이름.png",
+        "threshold": 0.8,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_메뉴X.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 4,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 6,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "받는 창(B): 거래 신청 → 수락",
+      "lap_only": true,
+      "after_gap": 8,
+      "toward": {
+       "center": [
+        342,
+        222
+       ],
+       "step": 100,
+       "near": 70,
+       "avoid": [
+        0,
+        45,
+        50
+       ]
+      }
+     },
+     {
+      "scroll": 0,
+      "memo": "Pplhmlze 안 보임 → 내 캐릭터 둘레를 한 칸씩 빙글빙글 (노트북)",
+      "when": null,
+      "target": {
+       "image": "규_기준_타이틀.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 342,
+       "offset_y": 222
+      },
+      "unless": [
+       {
+        "image": "마_ewfw.png",
+        "threshold": 0.72,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw2.png",
+        "threshold": 0.72,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw3.png",
+        "threshold": 0.72,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw목록.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_받는대상이름.png",
+        "threshold": 0.8,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_메뉴X.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 8,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "받는 창(B): 거래 신청 → 수락",
+      "lap_only": true,
+      "after_gap": 8,
+      "circle": {
+       "r": 25,
+       "n": 8
+      }
+     },
+     {
+      "scroll": 0,
+      "memo": "'개인 거래가 완료되었습니다' → 클라이언트 X",
+      "when": {
+       "image": "마_거래완료.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "규_기준_타이틀.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 731,
+       "offset_y": 6
+      },
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 2,
+      "after_rule": "",
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "'개인 거래가 완료되었습니다' → 클라이언트 X (거래창 + 다이아 0)",
+      "when": {
+       "image": "마_다이아0.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "규_기준_타이틀.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 731,
+       "offset_y": 6
+      },
+      "unless": [
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 2,
+      "after_rule": "",
+      "also": {
+       "image": "마_개인거래.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "'개인 거래가 완료되었습니다' → 클라이언트 X",
+      "when": null,
+      "target": {
+       "image": "규_기준_타이틀.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 731,
+       "offset_y": 6
+      },
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_게임종료문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 3,
+      "after_rule": "거래창: A 거래",
+      "after_gap": 1.5,
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "'게임을 종료하시겠습니까?' → 확인 → 1바퀴 끝",
+      "when": {
+       "image": "마_게임종료문구.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 88,
+       "offset_y": 80
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2.0,
+      "finish": true,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "",
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "대화 끝내기",
+      "when": {
+       "image": "규_대화끝내기.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 1.2,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": ""
+     },
+     {
+      "scroll": 0,
+      "memo": "3분 동안 아무것도 안 됨 → 클라이언트 끄고 처음부터",
+      "when": null,
+      "target": {
+       "image": "규_기준_타이틀.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 731,
+       "offset_y": 6
+      },
+      "unless": [
+       {
+        "image": "마_게임종료문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 30,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "",
+      "idle_after": 180
+     },
+     {
+      "scroll": 0,
+      "memo": "스탯창 → X",
+      "when": {
+       "image": "규_스탯창.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 151,
+       "offset_y": -1
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2.0,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": ""
+     },
+     {
+      "scroll": 0,
+      "memo": "숫자판: MAX",
+      "when": {
+       "image": "마_숫자판MAX.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2.5,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "",
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "숫자판: 확인",
+      "when": {
+       "image": "마_숫자판MAX.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -19,
+       "offset_y": 164
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "s2_숫자0.png",
+        "threshold": 0.9,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2.5,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "숫자판: MAX",
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "보낼 다이아 0 → 클라이언트 X",
+      "when": {
+       "image": "마_다이아0.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "규_기준_타이틀.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 731,
+       "offset_y": 6
+      },
+      "unless": [
+       {
+        "image": "마_인벤.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         552,
+         344,
+         633,
+         419
+        ]
+       },
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 5,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "우편함 끝 → 닫기",
+      "after_gap": 3.0
+     },
+     {
+      "scroll": 0,
+      "memo": "출석 보상 창 → 닫기(ESC)",
+      "when": {
+       "image": "마_출석보상창.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "esc",
+      "hold_sec": 0.1,
+      "clicks": 1,
+      "cooldown": 2,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": ""
+     },
+     {
+      "scroll": 0,
+      "memo": "메뉴 → 출석체크",
+      "when": {
+       "image": "마_출석체크.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "red_area": [
+        -3,
+        -26,
+        14,
+        -11,
+        true
+       ]
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_출석보상창.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 3,
+      "after_rule": "",
+      "before_rule": "출석 보상 창 → 닫기(ESC)"
+     },
+     {
+      "scroll": 0,
+      "memo": "출석 보상 창 → 닫기(ESC)",
+      "when": {
+       "image": "마_출석체크.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "red_area": [
+        -3,
+        -26,
+        14,
+        -11,
+        false
+       ]
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_출석보상창.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 5,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 1,
+      "after_rule": "",
+      "noclick": true,
+      "before_rule": "출석 보상 창 → 닫기(ESC)"
+     },
+     {
+      "scroll": 0,
+      "memo": "메뉴(≡) 열기",
+      "when": {
+       "image": "마_메뉴버튼.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        552,
+        32,
+        814,
+        91
+       ]
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_출석체크.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_출석보상창.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_인벤.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         552,
+         344,
+         633,
+         419
+        ]
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 4,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 3,
+      "after_rule": "",
+      "before_rule": "출석 보상 창 → 닫기(ESC)",
+      "shared_cd": true
+     },
+     {
+      "scroll": 0,
+      "memo": "메뉴(≡) 열기",
+      "when": {
+       "image": "마_메뉴버튼2.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        552,
+        32,
+        814,
+        91
+       ]
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_출석체크.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_출석보상창.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_인벤.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         552,
+         344,
+         633,
+         419
+        ]
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 4,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 3,
+      "after_rule": "",
+      "before_rule": "출석 보상 창 → 닫기(ESC)",
+      "shared_cd": true
+     },
+     {
+      "scroll": 0,
+      "memo": "선택 대상 목록의 ewfw 클릭",
+      "when": {
+       "image": "마_ewfw목록.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        0,
+        140,
+        140,
+        200
+       ]
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_거래링.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_프리패스창.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         283,
+         82,
+         533,
+         132
+        ]
+       },
+       {
+        "image": "마_회복제선택.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_삭제확인.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw선택됨.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         352,
+         38,
+         476,
+         72
+        ]
+       },
+       {
+        "image": "s2_ewfw선택됨.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         289,
+         32,
+         539,
+         82
+        ]
+       },
+       {
+        "image": "s2_ewfw대상.png",
+        "threshold": 0.65,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "color": true,
+        "area": [
+         2,
+         154,
+         126,
+         191
+        ]
+       },
+       {
+        "image": "s2_거래글자.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_거래글자2.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_거래글자.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_거래글자2.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 8,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "거래창: A 거래",
+      "shared_cd": true
+     },
+     {
+      "scroll": 0,
+      "memo": "ewfw 캐릭터 클릭 (안 되면 몸 위쪽)",
+      "when": {
+       "image": "마_ewfw2.png",
+       "threshold": 0.65,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "blue_text": true
+      },
+      "target": {
+       "image": "마_ewfw2.png",
+       "threshold": 0.65,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -6,
+       "offset_y": 42,
+       "blue_text": true
+      },
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_프리패스창.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         283,
+         82,
+         533,
+         132
+        ]
+       },
+       {
+        "image": "마_회복제선택.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_삭제확인.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw선택됨.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         352,
+         38,
+         476,
+         72
+        ]
+       },
+       {
+        "image": "s2_ewfw선택됨.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         289,
+         32,
+         539,
+         82
+        ]
+       },
+       {
+        "image": "s2_ewfw대상.png",
+        "threshold": 0.65,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "color": true,
+        "area": [
+         2,
+         154,
+         126,
+         191
+        ]
+       },
+       {
+        "image": "s2_거래글자.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_거래글자2.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw목록.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         0,
+         140,
+         140,
+         200
+        ]
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 6,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "ewfw 캐릭터 클릭",
+      "before_rule": "거래창: A 거래",
+      "shared_cd": true,
+      "after_gap": 2.5
+     },
+     {
+      "scroll": 0,
+      "memo": "ewfw 캐릭터 클릭",
+      "when": {
+       "image": "마_ewfw2.png",
+       "threshold": 0.65,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "blue_text": true
+      },
+      "target": {
+       "image": "마_ewfw2.png",
+       "threshold": 0.65,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -6,
+       "offset_y": 60,
+       "blue_text": true
+      },
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_프리패스창.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         283,
+         82,
+         533,
+         132
+        ]
+       },
+       {
+        "image": "마_회복제선택.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_삭제확인.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw선택됨.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         352,
+         38,
+         476,
+         72
+        ]
+       },
+       {
+        "image": "s2_ewfw선택됨.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         289,
+         32,
+         539,
+         82
+        ]
+       },
+       {
+        "image": "s2_ewfw대상.png",
+        "threshold": 0.65,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "color": true,
+        "area": [
+         2,
+         154,
+         126,
+         191
+        ]
+       },
+       {
+        "image": "s2_거래글자.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_거래글자2.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw목록.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         0,
+         140,
+         140,
+         200
+        ]
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 15,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "거래창: A 거래",
+      "shared_cd": true
+     },
+     {
+      "scroll": 0,
+      "memo": "ewfw 캐릭터 클릭",
+      "when": {
+       "image": "마_ewfw3.png",
+       "threshold": 0.65,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "blue_text": true
+      },
+      "target": {
+       "image": "마_ewfw3.png",
+       "threshold": 0.65,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -6,
+       "offset_y": 60,
+       "blue_text": true
+      },
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_프리패스창.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         283,
+         82,
+         533,
+         132
+        ]
+       },
+       {
+        "image": "마_회복제선택.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_삭제확인.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw선택됨.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         352,
+         38,
+         476,
+         72
+        ]
+       },
+       {
+        "image": "s2_ewfw선택됨.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         289,
+         32,
+         539,
+         82
+        ]
+       },
+       {
+        "image": "s2_ewfw대상.png",
+        "threshold": 0.65,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "color": true,
+        "area": [
+         2,
+         154,
+         126,
+         191
+        ]
+       },
+       {
+        "image": "s2_거래글자.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_거래글자2.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw목록.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         0,
+         140,
+         140,
+         200
+        ]
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 15,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "거래창: A 거래",
+      "shared_cd": true
+     },
+     {
+      "scroll": 0,
+      "memo": "ewfw 캐릭터 클릭",
+      "when": {
+       "image": "마_ewfw.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "마_ewfw.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -6,
+       "offset_y": 60
+      },
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_프리패스창.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         283,
+         82,
+         533,
+         132
+        ]
+       },
+       {
+        "image": "마_회복제선택.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_삭제확인.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw선택됨.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         352,
+         38,
+         476,
+         72
+        ]
+       },
+       {
+        "image": "s2_ewfw선택됨.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         289,
+         32,
+         539,
+         82
+        ]
+       },
+       {
+        "image": "s2_ewfw대상.png",
+        "threshold": 0.65,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "color": true,
+        "area": [
+         2,
+         154,
+         126,
+         191
+        ]
+       },
+       {
+        "image": "s2_거래글자.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_거래글자2.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_ewfw목록.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         0,
+         140,
+         140,
+         200
+        ]
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 15,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "거래창: A 거래",
+      "shared_cd": true
+     },
+     {
+      "scroll": 0,
+      "memo": "ewfw 메뉴 → 거래",
+      "when": {
+       "image": "마_거래링.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 12,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 4,
+      "after_rule": "우편함 끝 → 닫기",
+      "before_rule": "거래창: A 거래",
+      "shared_cd": true,
+      "also": {
+       "image": "s2_ewfw선택됨.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        289,
+        32,
+        539,
+        82
+       ]
+      }
+     },
+     {
+      "scroll": 0,
+      "memo": "받는 창(B): 거래 신청 → 수락",
+      "when": {
+       "image": "받_수락2.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "win": "B",
+       "scales": [
+        1.0,
+        0.97,
+        1.03,
+        0.94,
+        1.06
+       ]
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "ewfw 메뉴 → 거래",
+      "shared_cd": true
+     },
+     {
+      "scroll": 0,
+      "memo": "받는 창(B): 거래 신청 → 수락",
+      "when": {
+       "image": "받_수락.png",
+       "threshold": 0.75,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 14,
+       "offset_y": 0,
+       "win": "B",
+       "scales": [
+        0.6,
+        0.65,
+        0.7,
+        0.75,
+        0.8,
+        0.85,
+        0.9,
+        0.95,
+        1.0,
+        1.05,
+        1.1,
+        1.15,
+        1.2,
+        1.25,
+        1.3,
+        1.4
+       ]
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "ewfw 메뉴 → 거래",
+      "shared_cd": true
+     },
+     {
+      "scroll": 0,
+      "memo": "거래 눌렀는데 받는 창에 신청 안 옴 → ESC (다시 선택)",
+      "when": {
+       "image": "마_거래링.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "esc",
+      "hold_sec": 0.1,
+      "clicks": 1,
+      "cooldown": 7,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 3,
+      "after_rule": "ewfw 메뉴 → 거래",
+      "after_gap": 5,
+      "before_rule": "받는 창(B): 거래 신청 → 수락"
+     },
+     {
+      "scroll": 0,
+      "memo": "거래 상대가 데스크탑 받는 캐릭터 → (노트북) 거래창 X로 취소",
+      "when": {
+       "image": "노_거래대상ewfw.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "노_거래창X.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": null,
+      "hold_sec": 0.1,
+      "clicks": 1,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 8,
+      "lap_only": true
+     },
+     {
+      "scroll": 0,
+      "memo": "거래창 떴는데 받는 창 수락 없음 → (노트북) 거래창 X로 취소",
+      "when": {
+       "image": "마_개인거래.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "노_거래창X.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": null,
+      "hold_sec": 0.1,
+      "clicks": 1,
+      "cooldown": 4,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 6,
+      "after_rule": "ewfw 메뉴 → 거래",
+      "after_gap": 1.5,
+      "before_rule": "받는 창(B): 거래 신청 → 수락",
+      "lap_only": true
+     },
+     {
+      "scroll": 0,
+      "memo": "채팅창 열림 (ESC 때문) → (노트북) 채팅창 X 닫기",
+      "when": {
+       "image": "노_채팅귓속말.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": {
+       "image": "노_채팅귓속말.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 147,
+       "offset_y": -325
+      },
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": null,
+      "hold_sec": 0.1,
+      "clicks": 1,
+      "cooldown": 2,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 10,
+      "lap_only": true
+     },
+     {
+      "scroll": 0,
+      "memo": "거래창 떴는데 받는 창 수락 없음 (다른 사람과 거래) → 취소(ESC)",
+      "when": {
+       "image": "마_개인거래.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "esc",
+      "hold_sec": 0.1,
+      "clicks": 1,
+      "cooldown": 4,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 6,
+      "after_rule": "ewfw 메뉴 → 거래",
+      "after_gap": 1.5,
+      "before_rule": "받는 창(B): 거래 신청 → 수락",
+      "pc_only": true
+     },
+     {
+      "scroll": 0,
+      "memo": "거래창: 다이아 계산기",
+      "when": {
+       "image": "마_개인거래.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 118,
+       "offset_y": 37
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 1,
+      "after_rule": "받는 창(B): 거래 신청 → 수락",
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "거래창: A 잠금",
+      "when": {
+       "image": "마_A잠금.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "min_bright": 45
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 2,
+      "after_rule": "숫자판: 확인",
+      "after_gap": 0.5,
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "받는 창(B): 잠금",
+      "when": {
+       "image": "받_잠금2.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "win": "B",
+       "min_bright": 50,
+       "scales": [
+        1.0,
+        0.97,
+        1.03,
+        0.94,
+        1.06
+       ]
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 2,
+      "after_rule": "거래창: A 잠금",
+      "shared_cd": true,
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "받는 창(B): 잠금",
+      "when": {
+       "image": "받_잠금.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "win": "B",
+       "min_bright": 42,
+       "scales": [
+        0.6,
+        0.65,
+        0.7,
+        0.75,
+        0.8,
+        0.85,
+        0.9,
+        0.95,
+        1.0,
+        1.05,
+        1.1,
+        1.15,
+        1.2,
+        1.25,
+        1.3,
+        1.4
+       ]
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 2,
+      "after_rule": "거래창: A 잠금",
+      "shared_cd": true,
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "거래창: A 거래",
+      "when": {
+       "image": "마_A거래.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "min_bright": 80
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 2,
+      "after_rule": "받는 창(B): 잠금",
+      "after_gap": 0.8,
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "받는 창(B): 거래",
+      "when": {
+       "image": "받_거래2.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "win": "B",
+       "min_bright": 70,
+       "scales": [
+        1.0,
+        0.97,
+        1.03,
+        0.94,
+        1.06
+       ]
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 2,
+      "after_rule": "거래창: A 거래",
+      "shared_cd": true,
+      "after_gap": 0.3,
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "받는 창(B): 거래",
+      "when": {
+       "image": "받_거래.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "win": "B",
+       "min_bright": 70,
+       "scales": [
+        0.6,
+        0.65,
+        0.7,
+        0.75,
+        0.8,
+        0.85,
+        0.9,
+        0.95,
+        1.0,
+        1.05,
+        1.1,
+        1.15,
+        1.2,
+        1.25,
+        1.3,
+        1.4
+       ]
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 2,
+      "after_rule": "거래창: A 거래",
+      "shared_cd": true,
+      "after_gap": 0.3,
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "20초 동안 아무것도 안 눌림 → 소지품 닫기 (다시 시도)",
+      "when": {
+       "image": "마_인벤.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        552,
+        344,
+        633,
+        419
+       ]
+      },
+      "target": {
+       "image": "마_인벤.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 182,
+       "offset_y": -278,
+       "area": [
+        552,
+        344,
+        633,
+        419
+       ]
+      },
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_삭제확인.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 20,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "",
+      "idle_after": 20
+     },
+     {
+      "scroll": 0,
+      "memo": "메뉴(≡) 열기 (우편함)",
+      "when": {
+       "image": "마_메뉴버튼.png",
+       "threshold": 0.8,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        552,
+        32,
+        814,
+        91
+       ]
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_우편함.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_출석보상창.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_인벤.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         552,
+         344,
+         633,
+         419
+        ]
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 4,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 3,
+      "after_rule": "출석 보상 창 → 닫기(ESC)",
+      "before_rule": "메뉴 → 우편함",
+      "shared_cd": true
+     },
+     {
+      "scroll": 0,
+      "memo": "메뉴(≡) 열기 (우편함)",
+      "when": {
+       "image": "마_메뉴버튼2.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        552,
+        32,
+        814,
+        91
+       ]
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_우편함.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_출석보상창.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_인벤.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         552,
+         344,
+         633,
+         419
+        ]
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 4,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 3,
+      "after_rule": "출석 보상 창 → 닫기(ESC)",
+      "before_rule": "메뉴 → 우편함",
+      "shared_cd": true
+     },
+     {
+      "scroll": 0,
+      "memo": "메뉴 → 우편함",
+      "when": {
+       "image": "마_우편함.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_출석보상창.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 4,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 2,
+      "after_rule": "출석 보상 창 → 닫기(ESC)",
+      "before_rule": "우편함 끝 → 닫기"
+     },
+     {
+      "scroll": 0,
+      "memo": "우편함: 모두 받기",
+      "when": {
+       "image": "마_모두받기.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 3,
+      "after_rule": "메뉴 → 우편함",
+      "before_rule": "우편함 끝 → 닫기"
+     },
+     {
+      "scroll": 0,
+      "memo": "우편함: 모두 받기",
+      "when": {
+       "image": "마_모두받기2.png",
+       "threshold": 0.92,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_모두받기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 3,
+      "after_rule": "메뉴 → 우편함",
+      "before_rule": "우편함 끝 → 닫기"
+     },
+     {
+      "scroll": 0,
+      "memo": "우편함 끝 → 닫기",
+      "when": null,
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "esc",
+      "hold_sec": 0.1,
+      "clicks": 1,
+      "cooldown": 2.0,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 1,
+      "after_rule": "우편함: 모두 받기",
+      "after_gap": 3.0,
+      "before_rule": "우편함 끝 → 닫기"
+     },
+     {
+      "scroll": 0,
+      "memo": "우편함 끝 → 닫기",
+      "when": null,
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "esc",
+      "hold_sec": 0.1,
+      "clicks": 1,
+      "cooldown": 2.0,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 1,
+      "after_rule": "메뉴 → 우편함",
+      "after_gap": 8.0,
+      "before_rule": "우편함 끝 → 닫기"
+     },
+     {
+      "scroll": 0,
+      "memo": "우편함 끝 → 닫기",
+      "when": {
+       "image": "마_소지품버튼.png",
+       "threshold": 0.75,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        552,
+        32,
+        814,
+        91
+       ]
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_인벤.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         552,
+         344,
+         633,
+         419
+        ]
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2.0,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 1,
+      "after_rule": "출석 보상 창 → 닫기(ESC)",
+      "noclick": true,
+      "idle_after": 25,
+      "before_rule": "메뉴 → 우편함"
+     },
+     {
+      "scroll": 0,
+      "memo": "입장 애니메이션 → 캐릭터 7시 방향 살짝 클릭",
+      "when": null,
+      "target": {
+       "image": "규_기준_타이틀.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 319,
+       "offset_y": 271
+      },
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 2,
+      "after_rule": "",
+      "idle_after": 6,
+      "before_rule": "출석 보상 창 → 닫기(ESC)"
+     },
+     {
+      "scroll": 0,
+      "memo": "ewfw 선택됨인데 거래 메뉴 없음 → ewfw 다시 클릭",
+      "when": {
+       "image": "s2_ewfw대상.png",
+       "threshold": 0.65,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "color": true,
+       "area": [
+        2,
+        154,
+        126,
+        191
+       ]
+      },
+      "target": {
+       "image": "마_ewfw2.png",
+       "threshold": 0.65,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -6,
+       "offset_y": 60,
+       "blue_text": true
+      },
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_인벤.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         552,
+         344,
+         633,
+         419
+        ]
+       },
+       {
+        "image": "s2_거래글자.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_거래글자2.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 6,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "우편함 끝 → 닫기",
+      "idle_after": 5,
+      "before_rule": "거래창: A 거래"
+     },
+     {
+      "scroll": 0,
+      "memo": "ewfw 선택됨인데 거래 메뉴 없음 → ewfw 다시 클릭",
+      "when": {
+       "image": "s2_ewfw대상.png",
+       "threshold": 0.65,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "color": true,
+       "area": [
+        2,
+        154,
+        126,
+        191
+       ]
+      },
+      "target": {
+       "image": "마_ewfw.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -6,
+       "offset_y": 60
+      },
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_인벤.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         552,
+         344,
+         633,
+         419
+        ]
+       },
+       {
+        "image": "s2_거래글자.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_거래글자2.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 6,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "우편함 끝 → 닫기",
+      "idle_after": 5,
+      "before_rule": "거래창: A 거래"
+     },
+     {
+      "scroll": 0,
+      "memo": "ewfw 선택됨인데 거래 메뉴 없음 → ewfw 다시 클릭",
+      "when": {
+       "image": "s2_ewfw선택됨.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        289,
+        32,
+        539,
+        82
+       ]
+      },
+      "target": {
+       "image": "마_ewfw2.png",
+       "threshold": 0.65,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -6,
+       "offset_y": 60,
+       "blue_text": true
+      },
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_인벤.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         552,
+         344,
+         633,
+         419
+        ]
+       },
+       {
+        "image": "s2_거래글자.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_거래글자2.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 6,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "우편함 끝 → 닫기",
+      "idle_after": 5,
+      "before_rule": "거래창: A 거래"
+     },
+     {
+      "scroll": 0,
+      "memo": "ewfw 선택됨인데 거래 메뉴 없음 → ewfw 다시 클릭",
+      "when": {
+       "image": "s2_ewfw선택됨.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        289,
+        32,
+        539,
+        82
+       ]
+      },
+      "target": {
+       "image": "마_ewfw.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -6,
+       "offset_y": 60
+      },
+      "unless": [
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_이동확인문구.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_인벤.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         552,
+         344,
+         633,
+         419
+        ]
+       },
+       {
+        "image": "s2_거래글자.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "s2_거래글자2.png",
+        "threshold": 0.75,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 6,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 0,
+      "after_rule": "우편함 끝 → 닫기",
+      "idle_after": 5,
+      "before_rule": "거래창: A 거래"
+     }
+    ]
+   },
+   "idle_seconds": 0,
+   "max_minutes": 8,
+   "after_click": 0.4,
+   "confirm_sec": 0.5,
+   "start_delay": 3,
+   "roi_anchor": "규_기준_타이틀.png",
+   "roi_box": [
+    -70,
+    -26,
+    820,
+    480
+   ]
+  }
+ ],
+ "settings": {
+  "repeat": 0,
+  "step_gap": 0.4,
+  "loop_gap": 2.0,
+  "id_prefix": "",
+  "id_len": 8,
+  "pw_len": 8,
+  "name_len": 8,
+  "type_mode": "일반",
+  "cap_delay": 0,
+  "keep_going": true
+ }
+}
