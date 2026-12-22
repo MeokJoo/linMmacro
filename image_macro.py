@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "202"
+APP_VERSION = "203"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1253,6 +1253,8 @@ FIX640 = {"마_출석체크.png": (534, 84), "마_우편함.png": (560, 132), "�
           "마_숫자판MAX.png": (379, 137), "s2_숫자0.png": (323, 229), "마_A잠금.png": (286, 326),
           "마_A거래.png": (378, 326), "노_거래창X.png": (614, 56)}
 FIX640_THR = 0.62
+FIXED_DONE_RULES = ("출석 보상 창 → 닫기(ESC)", "메뉴 → 출석체크", "메뉴(≡) 열기", "메뉴(≡) 열기 (우편함)",
+                    "메뉴 → 우편함", "우편함: 모두 받기", "우편함 끝 → 닫기")
 
 
 def small_steps(steps):
@@ -3237,6 +3239,18 @@ class ImageMacroApp:
         recent_fires = []          # (시각, 규칙 이름) — 같은 버튼만 계속 누르는지 보기
         kill_burst_rules = [r for r in always_rules if r.get("kill_burst")]
         fired_names = set()
+        if DIST and SMALL and str(s.get("memo", "")).startswith("시나리오2"):
+            # 640: 출석·우편은 고정 자리로 먼저 끝냄 → 그 규칙들은 '이미 함'으로
+            def _flog(m):
+                try:
+                    with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                        f.write(time.strftime("%H:%M:%S ") + m + "\n")
+                except Exception:
+                    pass
+            if self._fixed640_mail(_flog):
+                for _m in FIXED_DONE_RULES:
+                    fired_names.add(_m)
+                    fired_time[_m] = time.perf_counter() - 60
         also_block = {}
         tries = {}
         assist_after = float(s.get("assist_after", (s.get("assist") or {}).get("after", 8.0)))
@@ -5097,6 +5111,112 @@ class ImageMacroApp:
         except Exception:
             return True
 
+    def _client_org(self):
+        """640 게임 화면(640x360) 왼쪽 위 화면 좌표 — 제목줄 X 버튼 자리로 계산 (X 가운데 - (620, -18))"""
+        p = self._find_close_x()
+        return (p[0] - 620, p[1] + 18) if p else None
+
+    def _fixed640_mail(self, log):
+        """640 고정 자리: 메뉴(≡) → 출석체크 → (닫기) → 메뉴 → 우편함 → 모두 받기 → 닫기 · 메뉴 닫기
+        창 위치·해상도가 고정이라 버튼 자리도 고정 — 메뉴판·우편창이 열렸는지만 큰 그림으로 확인"""
+        o = self._client_org()
+        if not o:
+            log("📌 고정 자리 출석·우편: 게임 창 X 버튼을 못 찾음 → 그림 찾기 방식으로")
+            return False
+        ox, oy = o
+        tp = imread_gray(img_path("메뉴판_640.png")) if img_exists("메뉴판_640.png") else None
+        tm = imread_gray(img_path("우편창_640.png")) if img_exists("우편창_640.png") else None
+        te = imread_gray(img_path("마_게임종료문구.png")) if img_exists("마_게임종료문구.png") else None
+
+        def shot():
+            try:
+                with mss.mss() as sc:
+                    return cv2.cvtColor(np.array(sc.grab({"left": ox, "top": oy, "width": 640, "height": 360})),
+                                        cv2.COLOR_BGRA2GRAY)
+            except Exception:
+                return None
+
+        def seen(t, box, thr=0.5):
+            g = shot()
+            if g is None or t is None:
+                return False
+            sub = g[box[1]:box[3], box[0]:box[2]]
+            if sub.shape[0] < t.shape[0] or sub.shape[1] < t.shape[1]:
+                return False
+            return float(cv2.minMaxLoc(cv2.matchTemplate(sub, t, cv2.TM_CCOEFF_NORMED))[1]) >= thr
+
+        def panel():
+            return seen(tp, (495, 50, 640, 255))
+
+        def mail():
+            return seen(tm, (470, 290, 625, 360))
+
+        def click(x, y, why):
+            if self.stop_flag.is_set():
+                return
+            self._click(ox + x, oy + y, 1)
+            log(f"📌 {why} (고정 자리 {x},{y})")
+
+        def esc(why):
+            if self._keys_ok():
+                self._tap(keyboard.Key.esc)
+                log(f"📌 {why} (ESC)")
+            time.sleep(1.0)
+            # ESC가 남아 '게임을 종료하시겠습니까?'가 뜨면 → 취소
+            if te is not None:
+                try:
+                    with mss.mss() as sc:
+                        g = cv2.cvtColor(np.array(sc.grab({"left": ox - 20, "top": oy - 40, "width": 700, "height": 420})),
+                                         cv2.COLOR_BGRA2GRAY)
+                    _, v, _, l = cv2.minMaxLoc(cv2.matchTemplate(g, te, cv2.TM_CCOEFF_NORMED))
+                    if v >= 0.85:
+                        cx = ox - 20 + l[0] + te.shape[1] // 2 - 88
+                        cy = oy - 40 + l[1] + te.shape[0] // 2 + 80
+                        self._click(int(cx), int(cy), 1)
+                        log("📌 '게임 종료?' 창 → 취소")
+                        time.sleep(1.0)
+                except Exception:
+                    pass
+
+        def open_panel():
+            for _ in range(3):
+                if panel():
+                    return True
+                click(621, 20, "메뉴(≡) 열기")
+                time.sleep(1.6)
+            return panel()
+
+        # ① 출석체크
+        if open_panel():
+            click(534, 72, "메뉴 → 출석체크")
+            time.sleep(2.5)
+            if not panel():
+                esc("출석 창 닫기")
+                time.sleep(0.6)
+        # ② 우편함 → 모두 받기
+        got = False
+        for _ in range(3):
+            if mail():
+                got = True
+                break
+            if open_panel():
+                click(560, 132, "메뉴 → 우편함")
+                time.sleep(2.2)
+        if got or mail():
+            click(546, 328, "우편함: 모두 받기")
+            time.sleep(3.0)
+            for _ in range(2):
+                if not mail():
+                    break
+                esc("우편함 닫기")
+        else:
+            log("📌 우편함 창이 안 열림 → 그냥 다음으로")
+        # ③ 메뉴판이 남아 있으면 오른쪽 위 X로 닫기 (통장 캐릭터 가림)
+        if panel():
+            click(622, 18, "메뉴판 닫기 X")
+            time.sleep(1.0)
+        return True
+
     def _find_close_x(self):
         """이번 계정 창 제목줄 오른쪽의 X(닫기) 버튼 자리 — 못 찾으면 None"""
         try:
@@ -5866,8 +5986,12 @@ class ImageMacroApp:
                     continue
                 if DIST:
                     # 배포판: 게임 화면이 안 보이면(애니메이션) → 새 창 왼쪽 위(초상화 쪽) 클릭 → 캐릭터 안 움직임
-                    _cx, _cy = gs_xy(*ANIM_SKIP_XY)
-                    self._click(int(rc[0] + _cx), int(rc[1] + _cy), 1)
+                    _o = self._client_org() if SMALL else None
+                    if _o:
+                        self._click(_o[0] + 30, _o[1] + 20, 1)        # 640: 게임 화면 왼쪽 위(초상화)
+                    else:
+                        _cx, _cy = gs_xy(*ANIM_SKIP_XY)
+                        self._click(int(rc[0] + _cx), int(rc[1] + _cy), 1)
                 else:
                     # 내 캐릭터 위(게임 화면 한가운데)를 누름 → 애니메이션은 넘어가고 캐릭터는 안 움직임
                     self._click(int(rc[0] + char_center()[0]), int(rc[1] + char_center()[1]), 1)
