@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "178"
+APP_VERSION = "179"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1058,6 +1058,15 @@ def big_tele_ready():
     return DIST and os.path.isfile(os.path.join(IMG_DIR_LAP, "지_지저성마을지역.png"))
 
 
+def newwin_spot():
+    """새 게임 창 자리 설정: '왼쪽아래'(기본) / '통장옆'"""
+    try:
+        v = open(os.path.join(BASE_DIR, "새창자리.txt"), encoding="utf-8").read().strip()
+        return "통장옆" if v == "통장옆" else "왼쪽아래"
+    except Exception:
+        return "왼쪽아래"
+
+
 def ui_size_saved():
     try:
         v = open(os.path.join(BASE_DIR, "화면크기.txt"), encoding="utf-8").read().strip()
@@ -1596,6 +1605,20 @@ class ImageMacroApp:
         ttk.Checkbutton(sf3, text="🗺지저성", variable=self.tele_var, command=_tele_toggle).pack(side="left", padx=2)
         if DIST:
             ttk.Button(sf3, text="⚙ 처음 설정", command=self._dist_setup).pack(side="left", padx=2)
+            self.spot_var = tk.BooleanVar(value=newwin_spot() == "통장옆")
+
+            def _spot_toggle():
+                try:
+                    with open(os.path.join(BASE_DIR, "새창자리.txt"), "w", encoding="utf-8") as f:
+                        f.write("통장옆" if self.spot_var.get() else "왼쪽아래")
+                except Exception:
+                    pass
+                self.set_status("🪟 새 게임 창 자리: " + ("위쪽 · 통장 창 오른쪽 옆" if self.spot_var.get()
+                                                     else "왼쪽 아래"), "#74b9ff")
+            ttk.Checkbutton(sf3, text="새창 통장옆", variable=self.spot_var, command=_spot_toggle).pack(side="left", padx=2)
+        self.size_btn = ttk.Button(sf3, text=("📐 크기 고정됨" if os.path.exists(os.path.join(BASE_DIR, "창크기.txt"))
+                                             else "📐 크기 고정"), command=self._toggle_size_lock)
+        self.size_btn.pack(side="left", padx=2)
         try:
             self._chain_on = open(os.path.join(BASE_DIR, "자동연결.txt"), encoding="utf-8").read().strip() != "꺼짐"
         except Exception:
@@ -1683,6 +1706,35 @@ class ImageMacroApp:
         self.cap_btn.configure(text="📸 클릭캡처 켜짐 (끄기)")
         self.set_status("📸 클릭캡처 켜짐 — 직접 게임을 진행하세요. 왼쪽 클릭마다 화면 저장", "#74b9ff")
 
+    def _locked_size(self):
+        try:
+            w, h = [int(v) for v in open(os.path.join(BASE_DIR, "창크기.txt"), encoding="utf-8").read().split("x")[:2]]
+            return (w, h) if w >= 200 and h >= 150 else None
+        except Exception:
+            return None
+
+    def _toggle_size_lock(self):
+        """매크로 창 크기 고정: 손으로 원하는 크기로 줄인 뒤 누르면 그 크기를 기억 (다시 누르면 풀림)"""
+        fp = os.path.join(BASE_DIR, "창크기.txt")
+        if os.path.exists(fp):
+            try:
+                os.remove(fp)
+            except Exception:
+                pass
+            self.size_btn.configure(text="📐 크기 고정")
+            self.root.geometry("")
+            self.set_status("📐 매크로 창 크기 고정 풀림 (내용에 맞게)", "#74b9ff")
+            return
+        self.root.update_idletasks()
+        w, h = self.root.winfo_width(), self.root.winfo_height()
+        try:
+            with open(fp, "w", encoding="utf-8") as f:
+                f.write(f"{w}x{h}")
+        except Exception:
+            pass
+        self.size_btn.configure(text="📐 크기 고정됨")
+        self.set_status(f"📐 매크로 창 크기 {w}x{h}로 고정 (다음에 켜도 이 크기)", "#74b9ff")
+
     def _restore_pos(self):
         """창 위치 기억: 처음엔 화면 왼쪽 아래, 옮기면 그 자리를 다음에도 씀"""
         fp = os.path.join(BASE_DIR, "창위치.txt")
@@ -1690,7 +1742,8 @@ class ImageMacroApp:
             x, y = [int(v) for v in open(fp, encoding="utf-8").read().split(",")[:2]]
         except Exception:
             x, y = 0, max(0, self.root.winfo_screenheight() - 600)
-        self.root.geometry(f"+{x}+{y}")
+        _ls = self._locked_size()
+        self.root.geometry(f"{_ls[0]}x{_ls[1]}+{x}+{y}" if _ls else f"+{x}+{y}")
         self._last_pos = (x, y)
 
         def keep():
@@ -1713,7 +1766,8 @@ class ImageMacroApp:
                 fr.grid_remove()
         self.status_lbl.configure(font=("맑은 고딕", 11 if self.edit_mode.get() else 9, "bold"),
                                   pady=6 if self.edit_mode.get() else 2, wraplength=0 if self.edit_mode.get() else 460)
-        self.root.geometry("")       # 내용에 맞게 창 크기 줄이기
+        _ls = self._locked_size() if hasattr(self, "_locked_size") else None
+        self.root.geometry(f"{_ls[0]}x{_ls[1]}" if _ls else "")       # 고정 크기 or 내용에 맞게
 
     def switch_scenario(self):
         if self.running:
@@ -6206,6 +6260,17 @@ class ImageMacroApp:
             # 배포판: 게임 모니터 왼쪽 아래로 고정 (다른 창과 겹쳐도 그 자리)
             cands = cands[:1]
             others = []
+            if newwin_spot() == "통장옆":
+                # 설정 '새 창: 통장 옆' → 모니터 위쪽, 통장 창 오른쪽 바로 옆 (안 들어가면 왼쪽 아래)
+                try:
+                    pos = tuple(int(v) for v in open(os.path.join(BASE_DIR, "받는창위치.txt"),
+                                                     encoding="utf-8").read().strip().split(","))[:2]
+                    rr = next((o for o in self._other_lineage_rects()
+                               if abs(o[0] - pos[0]) <= 25 and abs(o[1] - pos[1]) <= 25), None)
+                except Exception:
+                    rr = None
+                if rr and int(rr[2]) + 8 + W <= ml + mw:
+                    cands = [("위쪽 (통장 창 오른쪽 옆)", int(rr[2]) + 8, max(mt, int(rr[1])))]
         # 다른 리니지M 창(ewfw·본캐)과 안 겹치는 자리 중 첫 번째 (화면이 작은 노트북용) / 다 겹치면 제일 덜 겹치는 곳
         free = [c for c in cands if ov(c[1], c[2]) == 0]
         where, tx, ty = free[0] if free else min(cands, key=lambda c: ov(c[1], c[2]))
