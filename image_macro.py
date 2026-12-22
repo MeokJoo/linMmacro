@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "185"
+APP_VERSION = "186"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1125,6 +1125,9 @@ def game_img(name):
     return name not in _NOSCALE and name not in _N640 and name.startswith(_GAME_PREFIX)
 
 
+_SMALL_SC = {}      # 640: 그림별로 잘 맞은 배율 기억
+
+
 _N640 = {"규_NPC버튼_640.png", "규_HUD80_640.png"}     # 640x360 화면에서 찍은 그림 (800 창이면 1.25배로)
 SMALL_NORMAL = False   # 640인데 게임 글자가 '보통'(PC형) → 노트북 그림은 0.64배, PC 그림 우선
 
@@ -1273,9 +1276,18 @@ def detect_ui_size(small=False, rect=None):
             if a_ is None or b_ is None:
                 continue
             if small:
-                # 640x360 창: 둘 다 0.8배로 줄여서 비교
-                a_ = cv2.resize(a_, None, fx=0.8, fy=0.8, interpolation=cv2.INTER_AREA)
-                b_ = cv2.resize(b_, None, fx=0.8, fy=0.8, interpolation=cv2.INTER_AREA)
+                # 640x360 창: 둘 다 0.72~0.88배로 줄여서 제일 잘 맞는 것끼리 비교 (작은 창은 점수가 낮게 나옴)
+                def _bs(t_):
+                    return max(float(cv2.minMaxLoc(cv2.matchTemplate(
+                        g, cv2.resize(t_, None, fx=k_, fy=k_, interpolation=cv2.INTER_LINEAR), cv2.TM_CCOEFF_NORMED))[1])
+                        for k_ in (0.72, 0.76, 0.8, 0.84, 0.88))
+                va, vb = _bs(a_), _bs(b_)
+                if max(va, vb) >= 0.78 and abs(va - vb) >= 0.04:
+                    if va > vb:
+                        pc += 1
+                    else:
+                        big += 1
+                continue
             va = float(cv2.minMaxLoc(cv2.matchTemplate(g, a_, cv2.TM_CCOEFF_NORMED))[1])
             vb = float(cv2.minMaxLoc(cv2.matchTemplate(g, b_, cv2.TM_CCOEFF_NORMED))[1])
             if max(va, vb) >= 0.85 and abs(va - vb) >= 0.08:
@@ -5795,6 +5807,10 @@ class ImageMacroApp:
                 gray, tpl = extra["deepmask"], _deep_blue_mask(ctpl)
         H, W = gray.shape[:2]
         h, w = tpl.shape[:2]
+        _thr = float(sp.get("threshold", 0.8))
+        _small = SMALL and game_img(str(sp.get("image", "")))
+        if _small:
+            _thr = max(0.72, _thr - 0.05)        # 640: 줄인 그림이라 살짝 덜 똑같음
         x0, y0, x1, y1 = 0, 0, W, H
         if sp.get("pos") and sp.get("radius", 0) > 0:
             cx, cy = sp["pos"][0] - left, sp["pos"][1] - top
@@ -5828,7 +5844,7 @@ class ImageMacroApp:
                 _, mv2, _, lc2 = cv2.minMaxLoc(r2)
                 if best is None or mv2 > best[0]:
                     best = (mv2, lc2, h2, w2)
-            if best is None or best[0] < sp.get("threshold", 0.8):
+            if best is None or best[0] < _thr:
                 return None
             _, loc, h, w = best
             if sp.get("min_bright"):
@@ -5838,17 +5854,22 @@ class ImageMacroApp:
             return left + x0 + loc[0] + w // 2, top + y0 + loc[1] + h // 2
         res = cv2.matchTemplate(gray[y0:y1, x0:x1], tpl, cv2.TM_CCOEFF_NORMED)
         _, maxv, _, loc = cv2.minMaxLoc(res)
-        if SMALL and maxv < sp.get("threshold", 0.8) and game_img(str(sp.get("image", ""))):
+        if _small and maxv < _thr:
             # 640x360: 줄인 그림 크기가 실제 화면과 조금 다를 수 있음 → 살짝 작게·크게도 찾아봄
-            for sc in (0.95, 1.05):
-                t2 = cv2.resize(tpl, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR)
+            _c = _SMALL_SC.get(sp.get("image"))
+            _base = tpl
+            for sc in ([_c] if _c else []) + [0.95, 1.05, 0.92, 1.08, 0.9, 1.1]:
+                t2 = cv2.resize(_base, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR)
                 h2, w2 = t2.shape[:2]
                 if x1 - x0 < w2 or y1 - y0 < h2 or h2 < 6 or w2 < 6:
                     continue
                 _, mv2, _, lc2 = cv2.minMaxLoc(cv2.matchTemplate(gray[y0:y1, x0:x1], t2, cv2.TM_CCOEFF_NORMED))
                 if mv2 > maxv:
                     maxv, loc, h, w, tpl = mv2, lc2, h2, w2, t2
-        if maxv < sp.get("threshold", 0.8) and EXTRA_SCALES and sp.get("image") in EXTRA_SCALE_IMAGES and not (
+                    if mv2 >= _thr:
+                        _SMALL_SC[sp.get("image")] = sc      # 이 그림은 이 배율이 맞음 → 다음엔 먼저
+                        break
+        if maxv < _thr and EXTRA_SCALES and sp.get("image") in EXTRA_SCALE_IMAGES and not (
                 sp.get("tint") or sp.get("min_bright") or sp.get("color") or sp.get("blue_text") or sp.get("deep_blue")
                 or sp.get("win") == "B"):
             # 노트북용: 크게 나온 화면(메뉴판 등) → 1.25배 그림으로 다시 (위치가 달라지니 '찾는 부분' 제한 없이)
@@ -5862,15 +5883,15 @@ class ImageMacroApp:
                     continue
                 r2 = cv2.matchTemplate(gray[fy0:fy1, fx0:fx1], t2, cv2.TM_CCOEFF_NORMED)
                 _, mv2, _, lc2 = cv2.minMaxLoc(r2)
-                if mv2 >= sp.get("threshold", 0.8):
+                if mv2 >= _thr:
                     return left + fx0 + lc2[0] + w2 // 2, top + fy0 + lc2[1] + h2 // 2
-        if maxv >= sp.get("threshold", 0.8) and sp.get("min_bright"):
+        if maxv >= _thr and sp.get("min_bright"):
             # 버튼이 켜져 있는지 (밝기) — 꺼진 버튼은 모양이 같아도 어두움
             bx, by = x0 + loc[0], y0 + loc[1]
             g0 = frame[0][by:by + h, bx:bx + w]
             if float(g0.mean()) < float(sp["min_bright"]):
                 return None
-        if maxv >= sp.get("threshold", 0.8):
+        if maxv >= _thr:
             tint = sp.get("tint")
             if tint and len(frame) > 3:
                 # 찾은 자리의 밝은 부분이 주황색인지 (AUTO 켜짐) / 회색인지 (꺼짐)
