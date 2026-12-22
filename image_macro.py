@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "196"
+APP_VERSION = "197"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -6738,8 +6738,17 @@ class ImageMacroApp:
                                if abs(o[0] - pos[0]) <= 25 and abs(o[1] - pos[1]) <= 25), None)
                 except Exception:
                     rr = None
+                if rr is None:
+                    # 기억한 자리가 바뀌었으면 → 이 모니터의 다른 리니지M 창 중 640 크기(통장)·없으면 제일 왼쪽 위 창
+                    _os = [o for o in self._other_lineage_rects()
+                           if ml <= (o[0] + o[2]) / 2 < ml + mw and mt <= (o[1] + o[3]) / 2 < mt + mh]
+                    _sm = [o for o in _os if o[2] - o[0] < 740]
+                    rr = min(_sm or _os, key=lambda o: (o[1], o[0])) if (_sm or _os) else None
                 if rr and int(rr[2]) + 8 + W <= ml + mw:
                     cands = [("위쪽 (통장 창 오른쪽 옆)", int(rr[2]) + 8, mt)]
+                elif res_small():
+                    # 640: 통장 옆에 안 들어가도 무조건 모니터 위쪽 (오른쪽 끝)
+                    cands = [("위쪽 오른쪽", ml + mw - W, mt)]
         # 다른 리니지M 창(ewfw·본캐)과 안 겹치는 자리 중 첫 번째 (화면이 작은 노트북용) / 다 겹치면 제일 덜 겹치는 곳
         free = [c for c in cands if ov(c[1], c[2]) == 0]
         where, tx, ty = free[0] if free else min(cands, key=lambda c: ov(c[1], c[2]))
