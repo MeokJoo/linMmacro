@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "203"
+APP_VERSION = "204"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -3251,6 +3251,20 @@ class ImageMacroApp:
                 for _m in FIXED_DONE_RULES:
                     fired_names.add(_m)
                     fired_time[_m] = time.perf_counter() - 60
+            if getattr(self, "_f640_K", None) == 1.25:
+                # 이 PC는 게임 안 UI가 1.25배 → 거래 버튼 '좁은 고정 칸'이 어긋남 → 게임 화면 전체에서 찾기
+                def _unfix(o):
+                    if isinstance(o, dict):
+                        if o.pop("_fix640", None):
+                            o.pop("area", None)
+                            o["threshold"] = max(float(o.get("threshold", 0.8)), 0.78)
+                        for _v in o.values():
+                            _unfix(_v)
+                    elif isinstance(o, list):
+                        for _v in o:
+                            _unfix(_v)
+                _unfix(always_rules)
+                _unfix(assist_rules)
         also_block = {}
         tries = {}
         assist_after = float(s.get("assist_after", (s.get("assist") or {}).get("after", 8.0)))
@@ -5117,16 +5131,26 @@ class ImageMacroApp:
         return (p[0] - 620, p[1] + 18) if p else None
 
     def _fixed640_mail(self, log):
-        """640 고정 자리: 메뉴(≡) → 출석체크 → (닫기) → 메뉴 → 우편함 → 모두 받기 → 닫기 · 메뉴 닫기
-        창 위치·해상도가 고정이라 버튼 자리도 고정 — 메뉴판·우편창이 열렸는지만 큰 그림으로 확인"""
+        """640: 메뉴(≡) → 출석체크 → 닫기 → 메뉴 → 우편함 → 모두 받기 → 닫기 · 메뉴판 X
+        버튼은 고정 자리. PC마다 게임 안 UI 크기만 1배/1.25배 두 가지라 처음 한 번 메뉴판을 보고 정함.
+        메뉴판이 열렸는지 = 출석체크·우편함 아이콘이 제자리에 보이는지 → 열려 있으면 ≡ 를 절대 다시 안 누름"""
         o = self._client_org()
         if not o:
-            log("📌 고정 자리 출석·우편: 게임 창 X 버튼을 못 찾음 → 그림 찾기 방식으로")
+            log("📌 출석·우편: 게임 창 X 버튼을 못 찾음 → 그림 찾기 방식으로")
             return False
         ox, oy = o
-        tp = imread_gray(img_path("메뉴판_640.png")) if img_exists("메뉴판_640.png") else None
-        tm = imread_gray(img_path("우편창_640.png")) if img_exists("우편창_640.png") else None
+        T = {}
+        for k, n in (("X", "마_메뉴X.png"), ("menu", "마_메뉴버튼.png"), ("att", "마_출석체크.png"),
+                     ("mail", "마_우편함.png"), ("all", "마_모두받기.png")):
+            fp = os.path.join(IMG_DIR, n)      # 800 원본 그림 (×0.8 = 형 PC, ×1.0 = 친구 PC)
+            T[k] = cv2.imdecode(np.fromfile(fp, dtype=np.uint8), cv2.IMREAD_GRAYSCALE) if os.path.isfile(fp) else None
         te = imread_gray(img_path("마_게임종료문구.png")) if img_exists("마_게임종료문구.png") else None
+        P = {"X": (622, 18), "menu": (621, 20), "att": (534, 84), "mail": (560, 132)}   # UI 1배 고정 자리
+        KS = [self._f640_K] if getattr(self, "_f640_K", None) else [1.0, 1.25]
+
+        def pos(k, K):
+            x, y = P[k]
+            return int(round(640 - (640 - x) * K)), int(round(y * K))
 
         def shot():
             try:
@@ -5136,84 +5160,110 @@ class ImageMacroApp:
             except Exception:
                 return None
 
-        def seen(t, box, thr=0.5):
-            g = shot()
-            if g is None or t is None:
-                return False
+        def score(g, k, K, box=None):
+            t = T.get(k)
+            if t is None or g is None:
+                return 0.0, None
+            t = cv2.resize(t, None, fx=0.8 * K, fy=0.8 * K, interpolation=cv2.INTER_AREA)
+            h, w = t.shape
+            if box is None:
+                x, y = pos(k, K)
+                box = (max(0, x - w // 2 - 12), max(0, y - h // 2 - 12), min(640, x + w // 2 + 12), min(360, y + h // 2 + 12))
             sub = g[box[1]:box[3], box[0]:box[2]]
-            if sub.shape[0] < t.shape[0] or sub.shape[1] < t.shape[1]:
-                return False
-            return float(cv2.minMaxLoc(cv2.matchTemplate(sub, t, cv2.TM_CCOEFF_NORMED))[1]) >= thr
+            if sub.shape[0] < h or sub.shape[1] < w:
+                return 0.0, None
+            _, v, _, l = cv2.minMaxLoc(cv2.matchTemplate(sub, t, cv2.TM_CCOEFF_NORMED))
+            return float(v), (box[0] + l[0] + w // 2, box[1] + l[1] + h // 2)
 
-        def panel():
-            return seen(tp, (495, 50, 640, 255))
+        def panel(g):
+            """메뉴판이 열려 있으면 UI 크기(K), 아니면 None"""
+            best = (0.0, None)
+            for K in KS:
+                v = max(score(g, "att", K)[0], score(g, "mail", K)[0])
+                if v > best[0]:
+                    best = (v, K)
+            if best[0] >= 0.75:
+                if getattr(self, "_f640_K", None) != best[1]:
+                    self._f640_K = best[1]
+                    log(f"📌 게임 안 UI 크기 {best[1]}배로 확인")
+                return best[1]
+            return None
 
-        def mail():
-            return seen(tm, (470, 290, 625, 360))
-
-        def click(x, y, why):
-            if self.stop_flag.is_set():
+        def click(xy, why):
+            if self.stop_flag.is_set() or not xy:
                 return
-            self._click(ox + x, oy + y, 1)
-            log(f"📌 {why} (고정 자리 {x},{y})")
+            self._click(ox + xy[0], oy + xy[1], 1)
+            log(f"📌 {why} (고정 자리 {xy[0]},{xy[1]})")
 
         def esc(why):
             if self._keys_ok():
                 self._tap(keyboard.Key.esc)
                 log(f"📌 {why} (ESC)")
             time.sleep(1.0)
-            # ESC가 남아 '게임을 종료하시겠습니까?'가 뜨면 → 취소
-            if te is not None:
+            if te is not None:   # ESC가 남아 '게임을 종료하시겠습니까?' → 취소
                 try:
                     with mss.mss() as sc:
                         g = cv2.cvtColor(np.array(sc.grab({"left": ox - 20, "top": oy - 40, "width": 700, "height": 420})),
                                          cv2.COLOR_BGRA2GRAY)
                     _, v, _, l = cv2.minMaxLoc(cv2.matchTemplate(g, te, cv2.TM_CCOEFF_NORMED))
                     if v >= 0.85:
-                        cx = ox - 20 + l[0] + te.shape[1] // 2 - 88
-                        cy = oy - 40 + l[1] + te.shape[0] // 2 + 80
-                        self._click(int(cx), int(cy), 1)
+                        self._click(int(ox - 20 + l[0] + te.shape[1] // 2 - 88),
+                                    int(oy - 40 + l[1] + te.shape[0] // 2 + 80), 1)
                         log("📌 '게임 종료?' 창 → 취소")
                         time.sleep(1.0)
                 except Exception:
                     pass
 
         def open_panel():
-            for _ in range(3):
-                if panel():
-                    return True
-                click(621, 20, "메뉴(≡) 열기")
-                time.sleep(1.6)
-            return panel()
+            for _ in range(4):
+                if self.stop_flag.is_set():
+                    return None
+                g = shot()
+                K = panel(g)
+                if K:
+                    return K
+                m = max(((score(g, "menu", K2)[0], K2) for K2 in KS), key=lambda t: t[0])
+                if m[0] >= 0.68:
+                    click(pos("menu", m[1]), "메뉴(≡) 열기")
+                    time.sleep(1.8)
+                else:            # 다른 창이 ≡ 를 가림 → 닫기
+                    esc("열린 창 닫기")
+            return panel(shot())
 
         # ① 출석체크
-        if open_panel():
-            click(534, 72, "메뉴 → 출석체크")
+        K = open_panel()
+        if K:
+            click(pos("att", K), "메뉴 → 출석체크")
             time.sleep(2.5)
-            if not panel():
+            if not panel(shot()):
                 esc("출석 창 닫기")
-                time.sleep(0.6)
-        # ② 우편함 → 모두 받기
-        got = False
-        for _ in range(3):
-            if mail():
-                got = True
-                break
-            if open_panel():
-                click(560, 132, "메뉴 → 우편함")
-                time.sleep(2.2)
-        if got or mail():
-            click(546, 328, "우편함: 모두 받기")
-            time.sleep(3.0)
-            for _ in range(2):
-                if not mail():
-                    break
-                esc("우편함 닫기")
+                time.sleep(0.5)
         else:
-            log("📌 우편함 창이 안 열림 → 그냥 다음으로")
+            log("📌 메뉴판이 안 열림 → 우편함 다시 시도")
+        # ② 우편함 → 모두 받기
+        done = False
+        K = open_panel()
+        if K:
+            click(pos("mail", K), "메뉴 → 우편함")
+            time.sleep(2.2)
+            for _ in range(4):
+                g = shot()
+                v, xy = max((score(g, "all", K2, (300, 200, 640, 360)) for K2 in (1.0, 1.25)), key=lambda t: t[0])
+                if v >= 0.8:
+                    click(xy, "우편함: 모두 받기")
+                    time.sleep(3.0)
+                    done = True
+                    break
+                time.sleep(1.0)
+            esc("우편함 닫기")
+        if not done:
+            log("📌 우편함 '모두 받기'를 못 봄 → 그냥 다음으로")
         # ③ 메뉴판이 남아 있으면 오른쪽 위 X로 닫기 (통장 캐릭터 가림)
-        if panel():
-            click(622, 18, "메뉴판 닫기 X")
+        for _ in range(2):
+            K = panel(shot())
+            if not K:
+                break
+            click(pos("X", K), "메뉴판 닫기 X")
             time.sleep(1.0)
         return True
 
