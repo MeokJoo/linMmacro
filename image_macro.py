@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "197"
+APP_VERSION = "198"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -3277,6 +3277,8 @@ class ImageMacroApp:
                     if not self._client_alive():
                         log("이번 계정 게임 창이 닫힘 → 이 단계 끝 (ewfw·본캐 창은 안 건드림)")
                         return True
+                if not nrc and DIST and roi.get("anchor"):
+                    cands = [roi["anchor"]]       # 이번 계정 창을 잠깐 못 잡아도 통장·다른 창으로 안 옮겨감
                 if nrc:
                     ins0 = [c for c in cands if nrc[0] - 5 <= c[0] <= nrc[2] and nrc[1] - 5 <= c[1] <= nrc[1] + 60]
                     if ins0:
@@ -3761,11 +3763,14 @@ class ImageMacroApp:
                         elif cx is not None:
                             _tg = r.get("target") or {}
                             if sys.platform == "win32" and _tg.get("image") == "규_기준_타이틀.png" \
-                                    and int(_tg.get("offset_x", 0)) >= (480 if SMALL else 700) and self._is_receiver_hwnd(self._root_at(cx, cy)):
+                                    and int(_tg.get("offset_x", 0)) >= (480 if SMALL else 700) and (
+                                        self._is_receiver_hwnd(self._root_at(cx, cy)) or
+                                        (DIST and getattr(self, "_new_client_hwnd", None)
+                                         and self._root_at(cx, cy) not in (None, self._new_client_hwnd))):
                                 # 게임 끄기 X 를 누르려는데 그 자리가 통장 창 → 절대 안 누름
                                 if not _dbg.get(("recvX", r["memo"])):
                                     _dbg[("recvX", r["memo"])] = 1
-                                    log(f"🛡 '{r['memo']}' — 누를 X가 통장 창 위 → 안 누름")
+                                    log(f"🛡 '{r['memo']}' — 누를 X가 이번 계정 창이 아님(통장 등) → 안 누름")
                                 continue
                             self._click(int(cx), int(cy), r["clicks"])
                         if r.get("hold_key") and self._keys_ok():
@@ -6729,7 +6734,27 @@ class ImageMacroApp:
             # 배포판: 게임 모니터 왼쪽 아래로 고정 (다른 창과 겹쳐도 그 자리)
             cands = cands[:1]
             others = []
-            if newwin_spot() == "통장옆":
+            if res_small():
+                # 640: 모니터 맨 위 가운데(12시)에 붙이고, 위쪽의 다른 리니지M 창(통장 등)과 겹치면 그 오른쪽 옆으로
+                tops = [o for o in self._other_lineage_rects()
+                        if o[1] < mt + H - 30 and o[3] > mt + 30 and o[2] > ml and o[0] < ml + mw]
+                x = ml + (mw - W) // 2
+                for _ in range(6):
+                    hit = [o for o in tops if x < o[2] - 10 and x + W > o[0] + 10]
+                    if not hit:
+                        break
+                    x = int(max(o[2] for o in hit)) + 8
+                if x + W > ml + mw:
+                    # 오른쪽에 안 들어가면 → 왼쪽으로 붙여 봄
+                    x = ml + (mw - W) // 2
+                    for _ in range(6):
+                        hit = [o for o in tops if x < o[2] - 10 and x + W > o[0] + 10]
+                        if not hit:
+                            break
+                        x = int(min(o[0] for o in hit)) - 8 - W
+                    x = max(ml, min(x, ml + mw - W))
+                cands = [("위쪽 가운데 (통장 창과 안 겹치게)", x, mt)]
+            elif newwin_spot() == "통장옆":
                 # 설정 '새 창: 통장 옆' → 모니터 위쪽, 통장 창 오른쪽 바로 옆 (안 들어가면 왼쪽 아래)
                 try:
                     pos = tuple(int(v) for v in open(os.path.join(BASE_DIR, "받는창위치.txt"),
