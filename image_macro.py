@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "204"
+APP_VERSION = "205"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1164,6 +1164,7 @@ def game_img(name):
 
 
 _SMALL_SC = {}      # 640: 그림별로 잘 맞은 배율 기억
+UI_K = {"k": 1.0}  # 640: 이 PC 게임 안 UI 크기 (1.0 / 1.25) — 출석·우편 때 확인
 _ALT_TPL = {}
 
 
@@ -3247,10 +3248,19 @@ class ImageMacroApp:
                         f.write(time.strftime("%H:%M:%S ") + m + "\n")
                 except Exception:
                     pass
+            UI_K["k"] = 1.0
+            _SMALL_SC.clear()
             if self._fixed640_mail(_flog):
                 for _m in FIXED_DONE_RULES:
                     fired_names.add(_m)
                     fired_time[_m] = time.perf_counter() - 60
+            UI_K["k"] = float(getattr(self, "_f640_K", None) or 1.0)
+            # 거래 안 했는데 '다이아 0'·'MAX'가 잘못 보여서 게임 끄는 것 막기:
+            #  MAX는 거래창 다이아 칸을 누른 뒤에만 · 화면 다이아 0 보고 바로 끄는 규칙은 뺌 (MAX 후 0이면 끔)
+            always_rules = [r for r in always_rules if r.get("memo") != "보낼 다이아 0 → 클라이언트 X"]
+            for _r in always_rules:
+                if _r.get("memo") == "숫자판: MAX" and not _r.get("after_rule"):
+                    _r["after_rule"] = "거래창: 다이아 계산기"
             if getattr(self, "_f640_K", None) == 1.25:
                 # 이 PC는 게임 안 UI가 1.25배 → 거래 버튼 '좁은 고정 칸'이 어긋남 → 게임 화면 전체에서 찾기
                 def _unfix(o):
@@ -5215,7 +5225,7 @@ class ImageMacroApp:
                     pass
 
         def open_panel():
-            for _ in range(4):
+            for _ in range(5):
                 if self.stop_flag.is_set():
                     return None
                 g = shot()
@@ -5223,11 +5233,17 @@ class ImageMacroApp:
                 if K:
                     return K
                 m = max(((score(g, "menu", K2)[0], K2) for K2 in KS), key=lambda t: t[0])
+                x = max(score(g, "X", K2)[0] for K2 in KS)
                 if m[0] >= 0.68:
                     click(pos("menu", m[1]), "메뉴(≡) 열기")
                     time.sleep(1.8)
-                else:            # 다른 창이 ≡ 를 가림 → 닫기
+                elif x >= 0.8:   # 다른 창(오른쪽 위 X 있음)이 ≡ 를 가림 → 닫기
                     esc("열린 창 닫기")
+                else:            # 아직 화면 준비 중일 수 있음 → 잠깐 기다렸다 ≡ 자리(두 크기 공통) 누름
+                    time.sleep(1.5)
+                    if not panel(shot()):
+                        click((618, 23), "메뉴(≡) 열기")
+                        time.sleep(1.8)
             return panel(shot())
 
         # ① 출석체크
@@ -6216,6 +6232,13 @@ class ImageMacroApp:
                 _alt = _alt_small_tpl(str(sp.get("image", "")))
                 if _alt is not None:
                     _cands.append((_alt, [], (1.0, 0.97, 1.03, 0.95, 1.05, 0.92, 1.08, 0.9, 1.1)))
+            _k = UI_K["k"]
+            if _k != 1.0 and sp.get("win") != "B":
+                # 이 PC는 게임 안 UI가 크게 나옴 → 그 배율부터 먼저
+                _kc = [(tpl, [], (_k, _k * 0.97, _k * 1.03, _k * 0.94, _k * 1.06))]
+                if _nat and _cands[-1][0] is not tpl:
+                    _kc.append((_cands[-1][0], [], (_k, _k * 0.97, _k * 1.03)))
+                _cands = [(tpl, [_c] if _c else [], ())] + _kc + [(b, [], m) for b, cs, m in _cands]
             _tries = [(b, sc) for b, cs, more in _cands for sc in list(cs) + list(more)]
             for _base, sc in _tries:
                 t2 = cv2.resize(_base, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR)
