@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "190"
+APP_VERSION = "191"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -723,6 +723,8 @@ def _parse_ts(v):
 
 def acc_done_today(acc_id):
     """오늘(05시 이후) 이미 만들었거나 접속했거나, 오늘 출석 Y면 True"""
+    if test_mode():
+        return False                # 테스트 모드: 오늘 한 계정도 다시 함
     try:
         head, body = acc_table_load()
         b = game_day_start()
@@ -739,7 +741,14 @@ def acc_done_today(acc_id):
         return False
 
 
-def acc_table_save(head, body):
+def test_mode():
+    """테스트 모드: 매크로 폴더에 테스트.txt 가 있으면 → 계정 기록(엑셀) 안 씀 · 05시 기다림 없음"""
+    return os.path.exists(os.path.join(BASE_DIR, "테스트.txt"))
+
+
+def acc_table_save(head, body, force=False):
+    if test_mode() and not force:
+        return                      # 테스트 모드: accounts.csv 안 고침
     tmp = ACCOUNTS_CSV + ".tmp"
     with open(tmp, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
@@ -4347,6 +4356,8 @@ class ImageMacroApp:
         set_small_normal(SMALL and DIST and not LAPTOP)
         try:
             with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                if test_mode():
+                    f.write(time.strftime("%H:%M:%S ") + "🧪 테스트 모드 (테스트.txt 있음): 계정 기록 안 함 · 오늘 한 계정도 다시 · 05시 안 기다림\n")
                 f.write(time.strftime("%H:%M:%S ") + f"🖥 게임 창 {res_name()} · 게임 글자 "
                         + ("큼 (노트북 그림)" if LAPTOP else "보통 (PC 그림)") + "\n")
         except Exception:
@@ -7458,7 +7469,7 @@ class ImageMacroApp:
                     break
             else:
                 body.append(["", i, pw] + [""] * (len(head) - 3))
-            acc_table_save(head, body)
+            acc_table_save(head, body, force=True)
             e_id.delete(0, "end")
             e_pw.delete(0, "end")
             e_id.focus_set()
@@ -7472,7 +7483,7 @@ class ImageMacroApp:
             if not messagebox.askyesno("계정 관리", f"고른 계정 {len(sel)}개를 지울까요?", parent=w):
                 return
             head, body = acc_table_load()
-            acc_table_save(head, [r for r in body if r[1] not in sel])
+            acc_table_save(head, [r for r in body if r[1] not in sel], force=True)
             load()
             self._refresh_setup()
 
@@ -7561,7 +7572,7 @@ class ImageMacroApp:
             body.append(row)
             idx[i] = row
             add += 1
-        acc_table_save(head, body)
+        acc_table_save(head, body, force=True)
         messagebox.showinfo("계정 넣기", f"새로 넣음 {add}개 · 비번 바뀜 {upd}개" + (f" · 형식이 틀린 줄 {bad}개" if bad else "")
                             + f"\n지금 계정 {len(body)}개", parent=parent)
         self._refresh_setup()
@@ -7987,7 +7998,7 @@ class ImageMacroApp:
         """시나리오2: accounts.csv의 계정 목록 (오늘 이미 끝낸 계정은 빼고)"""
         done_today = set()
         day0 = game_day_start()
-        if os.path.exists(S2_LOG_CSV):
+        if os.path.exists(S2_LOG_CSV) and not test_mode():
             try:
                 with open(S2_LOG_CSV, encoding="utf-8-sig") as f:
                     for row in csv.reader(f):
@@ -8093,6 +8104,8 @@ class ImageMacroApp:
         return out
 
     def _log_s2(self, acc, result):
+        if test_mode():
+            return                  # 테스트 모드: 시나리오2 기록 안 씀
         new = not os.path.exists(S2_LOG_CSV)
         try:
             with open(S2_LOG_CSV, "a", newline="", encoding="utf-8-sig") as f:
@@ -8264,6 +8277,16 @@ class ImageMacroApp:
                     self._queue_day = _day
                     if not acc_queue:
                         acc_queue = self._load_acc_queue()      # 그 사이 새로 생긴 계정이 있으면 이어서
+                    if not acc_queue and test_mode():
+                        # 테스트 모드: 다 돌았으면 05시 안 기다리고 처음부터 다시
+                        acc_queue = self._load_acc_queue()
+                        try:
+                            with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                                f.write(time.strftime("%H:%M:%S ") + "🧪 테스트 모드: 계정 다 돌음 → 처음부터 다시 (05시 안 기다림)\n")
+                        except Exception:
+                            pass
+                        if not acc_queue:
+                            break
                     if not acc_queue and getattr(self, "_chain_on", True):
                         # 오늘 할 계정 다 끝냄 → 시나리오1(새 계정 만들기)로 넘어감 (05시 되면 다시 시나리오2)
                         self._chain_next = "s1"
