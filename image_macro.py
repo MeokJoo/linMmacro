@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "201"
+APP_VERSION = "202"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1243,6 +1243,18 @@ def dist_anim_steps(steps):
     return steps
 
 
+# 640 창에서 버튼 자리는 거의 고정 (게임 화면 기준, 형 PC 640 사진에서 잰 가운데 자리)
+# → 그 자리 둘레만 보고, 그림은 덜 엄하게 봄 (PC마다 살짝 다르게 나와도 누름)
+FIX640 = {"마_출석체크.png": (534, 84), "마_우편함.png": (560, 132), "마_우편함2.png": (561, 132),
+          "마_모두받기.png": (546, 328), "마_모두받기2.png": (546, 328), "마_메뉴X.png": (622, 18),
+          # 통장 선택 → 거래 메뉴 · 거래창 · 숫자판
+          "s2_선택대상탭.png": (108, 74), "마_ewfw선택됨.png": (324, 18), "s2_ewfw선택됨.png": (324, 18),
+          "s2_거래글자.png": (358, 52), "s2_거래글자2.png": (361, 51), "마_개인거래.png": (277, 56),
+          "마_숫자판MAX.png": (379, 137), "s2_숫자0.png": (323, 229), "마_A잠금.png": (286, 326),
+          "마_A거래.png": (378, 326), "노_거래창X.png": (614, 56)}
+FIX640_THR = 0.62
+
+
 def small_steps(steps):
     """640x360 모드: 단계·규칙 안의 좌표(누를 곳 옮김·찾는 범위 등)를 0.8배로"""
     if not SMALL:
@@ -1264,6 +1276,17 @@ def small_steps(steps):
         if not isinstance(o, dict):
             return
         img = o.get("image", "")
+        if isinstance(img, str) and img in FIX640:
+            cx, cy = FIX640[img]
+            sx, sy = cx + 6, cy + 36                  # 게임 화면 → 창 왼쪽 위 기준 (테두리·제목줄)
+            try:
+                _t = imread_gray(img_path(img))
+                hw, hh = _t.shape[1] // 2 + 35, _t.shape[0] // 2 + 30
+            except Exception:
+                hw, hh = 60, 45
+            o["area"] = [sx - hw, sy - hh, sx + hw, sy + hh]   # 버튼 자리 둘레만 (그림 크기 + 여유)
+            o["threshold"] = min(float(o.get("threshold", 0.85)), FIX640_THR + (0.2 if img == "마_모두받기2.png" else 0))
+            o["_fix640"] = True
         if isinstance(img, str) and img in RECV_NAME_IMGS and img_path(img).endswith("_640.png"):
             try:
                 _c = cv2.imdecode(np.fromfile(img_path(img), np.uint8), cv2.IMREAD_COLOR)
@@ -1291,7 +1314,7 @@ def small_steps(steps):
             else:
                 o["offset_x"] = round(float(o.get("offset_x", 0)) * GS, 1)
                 o["offset_y"] = round(float(o.get("offset_y", 0)) * GS, 1)
-        if "area" in o:
+        if "area" in o and not o.get("_fix640"):
             o["area"] = box(o["area"])
         if isinstance(o.get("red_area"), list) and len(o["red_area"]) >= 4:
             # 빨간 점 확인 범위 = 찾은 그림 가운데 기준 → 0.8배
@@ -5963,7 +5986,7 @@ class ImageMacroApp:
         _thr = float(sp.get("threshold", 0.8))
         _nat = SMALL and img_path(str(sp.get("image", ""))).endswith("_640.png")
         _small = SMALL and game_img(str(sp.get("image", "")))
-        if _small:
+        if _small and not sp.get("_fix640"):
             # 640: 줄인 그림이라 살짝 덜 똑같음 (640에서 직접 딴 그림은 조금만 덜 엄하게 — 다른 PC는 살짝 다르게 나옴)
             _thr = max(0.72, _thr - (0.03 if _nat else 0.05))
         x0, y0, x1, y1 = 0, 0, W, H
