@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "212"
+APP_VERSION = "213"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1048,13 +1048,13 @@ RES_MIN_W = 770
 
 
 def res_small():
-    """배포판: 게임 창을 640x360으로 씀 (기본). 해상도.txt에 800 이라고 쓰면 예전처럼 800x450"""
+    """배포판: 게임 창을 800x450으로 씀 (기본 — 노트북·형 PC와 같은 방식). 해상도.txt에 640 이라고 쓸 때만 640x360"""
     if not DIST:
         return False
     try:
-        return open(os.path.join(BASE_DIR, "해상도.txt"), encoding="utf-8").read().strip() != "800"
+        return open(os.path.join(BASE_DIR, "해상도.txt"), encoding="utf-8").read().strip() == "640"
     except Exception:
-        return True
+        return False
 
 
 SMALL = False      # 이번 실행이 640x360 모드인지
@@ -1430,8 +1430,8 @@ def big_tele_ready():
 
 
 def newwin_spot():
-    if res_small():
-        return "통장옆"          # 640 창: 새 창은 항상 모니터 위쪽 · 통장 창 오른쪽 옆
+    if DIST or res_small():
+        return "통장옆"          # 배포판: 새 창은 항상 모니터 위쪽 · 통장 창과 안 겹치게 옆
     """새 게임 창 자리 설정: '왼쪽아래'(기본) / '통장옆'"""
     try:
         v = open(os.path.join(BASE_DIR, "새창자리.txt"), encoding="utf-8").read().strip()
