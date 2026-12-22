@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "211"
+APP_VERSION = "212"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -5379,8 +5379,8 @@ class ImageMacroApp:
             K = panel(shot())
             if not K:
                 break
-            click(pos("X", K), "메뉴판 닫기 X")
-            time.sleep(1.0)
+            esc("메뉴판 닫기")        # X 그림은 안 누름 — ESC로만 닫음
+            time.sleep(0.5)
         return True
 
     def _find_close_x(self):
