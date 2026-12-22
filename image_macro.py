@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "207"
+APP_VERSION = "208"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -6259,13 +6259,28 @@ class ImageMacroApp:
             _scl = list(sp["scales"])
             if UI_K["k"] != 1.0:     # 큰 UI PC: 통장 창 팝업도 크게 나옴
                 _scl += [UI_K["k"] * f for f in (1.0, 0.97, 1.03, 1.06)]
-            for sc in _scl:
-                t2 = tpl if sc == 1 else cv2.resize(tpl, None, fx=sc, fy=sc,
-                                                      interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR)
+            _pairs = [(tpl, sc) for sc in _scl]
+            if SMALL and UI_K["k"] != 1.0:
+                _nm = str(sp.get("image", ""))
+                _bt = _big_tpl(_nm)                       # 큰 UI PC에서 직접 딴 그림
+                if _bt is not None:
+                    _pairs = [(_bt, f) for f in (1.0, 0.97, 1.03)] + _pairs
+                _al = _alt_small_tpl(_nm) if img_path(_nm).endswith("_640.png") else None
+                if _al is not None:                        # 원래(800) 그림 × 큰 배율
+                    _pairs += [(_al, UI_K["k"] * f) for f in (1.0, 0.97, 1.03)]
+            _gs = gray[y0:y1, x0:x1]
+            for _base, sc in _pairs:
+                if _base is None or _base.ndim != _gs.ndim or _base.dtype != _gs.dtype:
+                    continue
+                t2 = _base if sc == 1 else cv2.resize(_base, None, fx=sc, fy=sc,
+                                                        interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR)
                 h2, w2 = t2.shape[:2]
                 if x1 - x0 < w2 or y1 - y0 < h2:
                     continue
-                r2 = cv2.matchTemplate(gray[y0:y1, x0:x1], t2, cv2.TM_CCOEFF_NORMED)
+                try:
+                    r2 = cv2.matchTemplate(_gs, t2, cv2.TM_CCOEFF_NORMED)
+                except Exception:
+                    continue
                 _, mv2, _, lc2 = cv2.minMaxLoc(r2)
                 if best is None or mv2 > best[0]:
                     best = (mv2, lc2, h2, w2)
