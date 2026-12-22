@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "193"
+APP_VERSION = "195"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1151,7 +1151,8 @@ def res_wrong(w):
 
 # 640x360 모드에서 0.8배로 줄여서 찾는 그림 = 게임 화면 안 그림만 (접속기·제목줄·해상도 설정판은 그대로)
 _GAME_PREFIX = ("규_", "마_", "지_", "받_", "노_", "s2_", "09_", "11_", "12_", "13", "14e_", "s1_이름", "서버끊김")
-_NOSCALE = {"규_기준_타이틀.png", "s2_idlabel.png", "s2_loginfail.png", "s2_loginok.png", "s2_이미실행.png"}
+_NOSCALE = {"규_기준_타이틀.png", "s2_idlabel.png", "s2_loginfail.png", "s2_loginok.png", "s2_이미실행.png",
+            "마_게임종료문구.png"}     # '게임을 종료하시겠습니까?' = 에뮬레이터 창 → 게임 해상도와 상관없이 크기 그대로
 
 
 def game_img(name):
@@ -1263,7 +1264,8 @@ def small_steps(steps):
                         nx, ny = gs_xy(ox + 60, oy + 16)
                         o["offset_x"], o["offset_y"] = round(nx - 60, 1), round(ny - 16, 1)
                     elif ox > 300:
-                        o["offset_x"] = ox - 160      # 제목줄 오른쪽(X 등) = 창이 160 좁아짐
+                        # 제목줄 오른쪽(X 등): 640 창 실측 (800에서 731,6 → 640에서 514,-7)
+                        o["offset_x"], o["offset_y"] = ox - 217, oy - 13
             else:
                 o["offset_x"] = round(float(o.get("offset_x", 0)) * GS, 1)
                 o["offset_y"] = round(float(o.get("offset_y", 0)) * GS, 1)
@@ -1361,6 +1363,8 @@ def big_tele_ready():
 
 
 def newwin_spot():
+    if res_small():
+        return "통장옆"          # 640 창: 새 창은 항상 모니터 위쪽 · 통장 창 오른쪽 옆
     """새 게임 창 자리 설정: '왼쪽아래'(기본) / '통장옆'"""
     try:
         v = open(os.path.join(BASE_DIR, "새창자리.txt"), encoding="utf-8").read().strip()
@@ -3757,7 +3761,7 @@ class ImageMacroApp:
                         elif cx is not None:
                             _tg = r.get("target") or {}
                             if sys.platform == "win32" and _tg.get("image") == "규_기준_타이틀.png" \
-                                    and int(_tg.get("offset_x", 0)) >= (540 if SMALL else 700) and self._is_receiver_hwnd(self._root_at(cx, cy)):
+                                    and int(_tg.get("offset_x", 0)) >= (480 if SMALL else 700) and self._is_receiver_hwnd(self._root_at(cx, cy)):
                                 # 게임 끄기 X 를 누르려는데 그 자리가 통장 창 → 절대 안 누름
                                 if not _dbg.get(("recvX", r["memo"])):
                                     _dbg[("recvX", r["memo"])] = 1
@@ -5185,6 +5189,16 @@ class ImageMacroApp:
                 r = wintypes.RECT()
                 if u.GetWindowRect(h, ctypes.byref(r)) and r.right - r.left > 300 and r.bottom - r.top > 200:
                     out.append((r.left, r.top, r.right, r.bottom))
+            if DIST and len(out) > 1:
+                # 배포판: 통장 창 자리를 알면 그 창만 (본캐 등 다른 창의 비슷한 버튼을 안 누르게)
+                try:
+                    pos = tuple(int(v) for v in open(os.path.join(BASE_DIR, "받는창위치.txt"),
+                                                     encoding="utf-8").read().strip().split(","))[:2]
+                    mine = [o for o in out if abs(o[0] - pos[0]) <= 25 and abs(o[1] - pos[1]) <= 25]
+                    if mine:
+                        return mine[:1]
+                except Exception:
+                    pass
             return out
         except Exception:
             return []
@@ -6137,6 +6151,7 @@ class ImageMacroApp:
         placed = not s.get("fix_res")
         last_place = 0.0
         place_tries = 0
+        _pre_end = time.perf_counter() + 25
         while not self.stop_flag.is_set():
             if self._corner():
                 return True
@@ -6146,6 +6161,8 @@ class ImageMacroApp:
                 last_place = time.perf_counter()
                 place_tries += 1
                 rc0 = self._new_client_rect()
+                if rc0 is None and DIST:
+                    place_tries -= 1          # 새 창을 아직 못 잡음 → 횟수로 안 셈 (잡을 때까지)
                 if rc0 and s.get("fix_res") and not fixed_res and DIST:
                     # 배포판: 새 창은 크기와 상관없이 무조건 해상도 800x450으로 한 번 맞춤
                     fixed_res = True
@@ -6195,6 +6212,10 @@ class ImageMacroApp:
                         continue
                     if rc_[2] - rc_[0] > s["max_width"]:
                         too_big = rc_          # 아주 큼(1280 등) → 해상도 실패로 봄 / 조금 큰 건 그대로 진행
+            if DIST and s.get("fix_res") and not (fixed_res and placed) and time.perf_counter() < _pre_end:
+                # 배포판: 해상도 바꾸기·창 옮기기를 먼저 끝낸 뒤에 '화면 터치' (최대 25초 기다림)
+                time.sleep(0.3)
+                continue
             touch_retry = False
             oks = [] if too_big else [ok_tpl] + [templates.get(n) if templates.get(n) is not None else
                               (imread_gray(img_path(n)) if img_exists(n) else None) for n in s.get("ok_more", [])]
