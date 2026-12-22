@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "184"
+APP_VERSION = "185"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -84,7 +84,7 @@ ERROR_SLOTS = [  # (키, 설명, 필수)
 ]
 
 
-def lap_transform_steps(steps):
+def lap_transform_steps(steps, geom=True):
     """노트북용: 규칙의 '찾는 범위'·'누르는 자리'를 노트북 화면(UI 1.25배)에 맞게 바꾼 복사본"""
     import copy as _cp
     info = lap_info()
@@ -107,6 +107,8 @@ def lap_transform_steps(steps):
             sp["blue_text"] = False
             sp["threshold"] = float(recv.get("threshold", 0.75))
         e = imgs.get(sp.get("image", ""))
+        if not geom:
+            return          # 보통 글자(PC형) 640: 자리·범위는 PC 그대로
         if e is None:
             if sp.get("image") == "규_기준_타이틀.png":
                 key = f"{int(sp.get('offset_x', 0))},{int(sp.get('offset_y', 0))}"
@@ -139,7 +141,8 @@ def lap_transform_steps(steps):
             # 노트북 받는 캐릭터: 닉네임 아래 머리 쪽을 누름 (안 되면 조금 더 아래 몸)
             _o = recv["click"].get("fb" if "몸 위쪽" in r.get("memo", "") else "main")
             if _o:
-                _t["offset_x"], _t["offset_y"] = int(_o[0]), int(_o[1])
+                _ck = 1.0 if geom else 1.0 / K        # 보통 글자면 큰 글자 기준 거리를 줄임
+                _t["offset_x"], _t["offset_y"] = int(_o[0] * _ck), int(_o[1] * _ck)
             # 거래 메뉴가 다른 캐릭터 것으로 열려 있어도 받는 캐릭터를 눌러 선택을 바꿈
             # (메뉴 열림 = 그냥 안 누름 → 엉뚱한 캐릭터와 거래하던 문제)
             r["unless"] = [u for u in (r.get("unless") or [])
@@ -191,7 +194,7 @@ def lap_transform_steps(steps):
             for sp in r.get(kk) or []:
                 spec(sp)
         for kk in ("blue_px", "gold_px_max"):
-            if r.get(kk):
+            if r.get(kk) and geom:
                 v = r[kk]
                 r[kk] = [int(round(x * K)) for x in v[:4]] + [int(round(v[4] * K * K))]
 
@@ -1029,8 +1032,10 @@ GS_FIXED = False   # 실제 게임 창에서 배율을 재서 맞췄는지
 
 
 def set_small(on):
-    global SMALL, GS, GS_FIXED
+    global SMALL, GS, GS_FIXED, SMALL_NORMAL
     SMALL = bool(on)
+    if not SMALL:
+        SMALL_NORMAL = False
     GS = 0.8 if SMALL else 1.0
     GS_FIXED = False
     _CTPL.clear()
@@ -1094,6 +1099,12 @@ def calibrate_small(rect, log=None):
     return True
 
 
+def set_small_normal(on):
+    global SMALL_NORMAL
+    SMALL_NORMAL = bool(on) and SMALL
+    _CTPL.clear()
+
+
 def res_name():
     return "640x360" if SMALL else "800x450"
 
@@ -1111,12 +1122,24 @@ _NOSCALE = {"규_기준_타이틀.png", "s2_idlabel.png", "s2_loginfail.png", "s
 
 
 def game_img(name):
-    return name not in _NOSCALE and name.startswith(_GAME_PREFIX)
+    return name not in _NOSCALE and name not in _N640 and name.startswith(_GAME_PREFIX)
 
 
-def gs_img(name, img):
-    if SMALL and img is not None and game_img(name):
-        return cv2.resize(img, None, fx=GS, fy=GS, interpolation=cv2.INTER_AREA)
+_N640 = {"규_NPC버튼_640.png", "규_HUD80_640.png"}     # 640x360 화면에서 찍은 그림 (800 창이면 1.25배로)
+SMALL_NORMAL = False   # 640인데 게임 글자가 '보통'(PC형) → 노트북 그림은 0.64배, PC 그림 우선
+
+
+def gs_img(name, img, path=""):
+    if img is None:
+        return img
+    if name in _N640:
+        return img if SMALL else cv2.resize(img, None, fx=1.25, fy=1.25, interpolation=cv2.INTER_LINEAR)
+    if SMALL and game_img(name):
+        k = GS
+        if SMALL_NORMAL and path and os.path.normcase(os.path.abspath(path)).startswith(
+                os.path.normcase(os.path.abspath(IMG_DIR_LAP))):
+            k = GS / LAP_K           # 노트북(큰 글자)에서 찍은 그림 → 보통 글자 640에 맞게
+        return cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
     return img
 
 
@@ -1131,6 +1154,34 @@ def gs_xy(x, y):
 def char_center():
     x, y = gs_xy(*CHAR_CENTER)
     return int(x), int(y)
+
+
+ANIM_SKIP_XY = (46, 48)     # 입장 애니메이션 넘기기: 게임 창 왼쪽 위(내 초상화 쪽) · 장면 좌표(800 기준)
+
+
+def _game_seen_specs():
+    """게임 화면이 보인다 = NPC 버튼 또는 왼쪽 위 레벨 80 (초상화 그림은 바뀌어도 80 숫자는 그대로)"""
+    return [{"image": n, "threshold": 0.82, "pos": None, "radius": 0, "offset_x": 0, "offset_y": 0}
+            for n in ("규_NPC버튼_640.png", "규_HUD80_640.png") if img_exists(n)]
+
+
+def dist_anim_steps(steps):
+    """배포판: '입장 애니메이션 → 클릭' 규칙 = 게임 화면(NPC 버튼·레벨 80)이 보이면 안 누르고, 누를 땐 왼쪽 위"""
+    if not DIST:
+        return steps
+    for st in steps:
+        if st.get("type") != "smart":
+            continue
+        for rs in smart_rule_sets(st):
+            for r in rs:
+                if not str(r.get("memo", "")).startswith("입장 애니메이션"):
+                    continue
+                t = r.get("target")
+                if isinstance(t, dict) and t.get("image") == "규_기준_타이틀.png":
+                    t["offset_x"], t["offset_y"] = ANIM_SKIP_XY[0] - 60, ANIM_SKIP_XY[1] - 16
+                r["memo"] = "입장 애니메이션 → 왼쪽 위 클릭 (NPC 버튼·Lv80 보이면 안 누름)"
+                r["unless"] = list(r.get("unless") or []) + _game_seen_specs()
+    return steps
 
 
 def small_steps(steps):
@@ -1205,17 +1256,26 @@ CHAR_CENTER = (405, 250)
 _UI_NAMES = ("마_소지품버튼.png", "s2_거래글자.png", "마_메뉴버튼.png", "마_우편함.png", "s2_선택대상탭.png", "규_AUTO.png")
 
 
-def detect_ui_size():
+def detect_ui_size(small=False, rect=None):
     """지금 화면의 리니지M 글자 크기: '큼'(노트북형, 1.25배) / '보통'(PC형) / None(게임 화면이 안 보여 모름)"""
     try:
         with mss.mss() as sc:
-            g = cv2.cvtColor(np.array(sc.grab(sc.monitors[0])), cv2.COLOR_BGRA2GRAY)
+            if rect:
+                g = cv2.cvtColor(np.array(sc.grab({"left": int(rect[0]), "top": int(rect[1]),
+                                                   "width": int(rect[2] - rect[0]), "height": int(rect[3] - rect[1])})),
+                                 cv2.COLOR_BGRA2GRAY)
+            else:
+                g = cv2.cvtColor(np.array(sc.grab(sc.monitors[0])), cv2.COLOR_BGRA2GRAY)
         pc = big = 0
         for n in _UI_NAMES:
             a_ = cv2.imdecode(np.fromfile(os.path.join(IMG_DIR, n), np.uint8), cv2.IMREAD_GRAYSCALE)
             b_ = cv2.imdecode(np.fromfile(os.path.join(IMG_DIR_LAP, n), np.uint8), cv2.IMREAD_GRAYSCALE)
             if a_ is None or b_ is None:
                 continue
+            if small:
+                # 640x360 창: 둘 다 0.8배로 줄여서 비교
+                a_ = cv2.resize(a_, None, fx=0.8, fy=0.8, interpolation=cv2.INTER_AREA)
+                b_ = cv2.resize(b_, None, fx=0.8, fy=0.8, interpolation=cv2.INTER_AREA)
             va = float(cv2.minMaxLoc(cv2.matchTemplate(g, a_, cv2.TM_CCOEFF_NORMED))[1])
             vb = float(cv2.minMaxLoc(cv2.matchTemplate(g, b_, cv2.TM_CCOEFF_NORMED))[1])
             if max(va, vb) >= 0.85 and abs(va - vb) >= 0.08:
@@ -1288,6 +1348,10 @@ def img_path(name):
         q = os.path.join(IMG_DIR_LAP, name)
         if os.path.isfile(q):
             return q
+    if SMALL_NORMAL and name and not os.path.isfile(os.path.join(IMG_DIR, name)):
+        q = os.path.join(IMG_DIR_LAP, name)       # 노트북 폴더에만 있는 그림(통장 이름 등)
+        if os.path.isfile(q):
+            return q
     p = os.path.join(IMG_DIR, name)
     if name and not os.path.isfile(p):
         # 압축을 풀다 images\images 처럼 한 겹 더 들어간 경우도 찾기
@@ -1306,7 +1370,7 @@ def img_exists(name):
 def imread_gray(path):
     if not os.path.isfile(path):
         return None
-    return gs_img(os.path.basename(path), cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_GRAYSCALE))
+    return gs_img(os.path.basename(path), cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_GRAYSCALE), path)
 
 
 _CTPL = {}
@@ -1339,7 +1403,7 @@ def load_color_tpl(name):
     if name not in _CTPL:
         path = img_path(name)
         _CTPL[name] = gs_img(name, cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)
-                             if os.path.isfile(path) else None)
+                             if os.path.isfile(path) else None, path)
     return _CTPL[name]
 
 
@@ -4133,7 +4197,7 @@ class ImageMacroApp:
             except Exception:
                 pass
         if DIST:
-            _sz = detect_ui_size()
+            _sz = self._detect_ui_by_recv()
             if _sz:
                 _pm = "노트북용" if _sz == "큼" else "데스크탑용"
                 if _sz != ui_size_saved():
@@ -4238,8 +4302,16 @@ class ImageMacroApp:
             return
         set_laptop(getattr(self, "_pc_mode", "데스크탑용") == "노트북용")
         set_small(res_small())
-        run_steps = lap_transform_steps(self.steps) if LAPTOP and lap_info() else self.steps
-        run_steps = small_steps(dist_name_steps(dist_drop_steps(run_steps)))
+        set_small_normal(SMALL and DIST and not LAPTOP)
+        try:
+            with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                f.write(time.strftime("%H:%M:%S ") + f"🖥 게임 창 {res_name()} · 게임 글자 "
+                        + ("큼 (노트북 그림)" if LAPTOP else "보통 (PC 그림)") + "\n")
+        except Exception:
+            pass
+        run_steps = (lap_transform_steps(self.steps, geom=not SMALL_NORMAL)
+                     if (LAPTOP or SMALL_NORMAL) and lap_info() else self.steps)
+        run_steps = small_steps(dist_anim_steps(dist_name_steps(dist_drop_steps(run_steps))))
         templates = {}
         for s in run_steps:
             for _, f, _ in step_images(s):
@@ -5561,6 +5633,18 @@ class ImageMacroApp:
                 if GS != _gs0:
                     _gs0 = GS
                     _hud = imread_gray(img_path("마_소지품버튼.png")) if img_exists("마_소지품버튼.png") else None
+                if DIST and any(img_exists(n) for n in ("규_NPC버튼_640.png", "규_HUD80_640.png")):
+                    # 배포판: NPC 버튼이나 왼쪽 위 '80'이 보이면 = 게임 화면 → 애니메이션 안 누름 (2번 연속 보이면 끝)
+                    _gs_t = [imread_gray(img_path(n)) for n in ("규_NPC버튼_640.png", "규_HUD80_640.png") if img_exists(n)]
+                    if any(find_best_for_window(_t, 0.82, rc, None, strict=True)[0] is not None
+                           for _t in _gs_t if _t is not None):
+                        _lvseen += 1
+                        if _lvseen >= 2:
+                            _seen_hud = time.perf_counter()
+                            break
+                        time.sleep(0.4)
+                        continue
+                    _lvseen = 0
                 if DIST and img_exists("규_HUD레벨80.png"):
                     # 배포판: 왼쪽 위에 Lv80 레벨이 보이면 = 게임 화면 → 애니메이션 끝 (2번 연속 보이면)
                     _tl = imread_gray(img_path("규_HUD레벨80.png"))
@@ -5593,8 +5677,8 @@ class ImageMacroApp:
                     time.sleep(0.5)
                     continue
                 if DIST:
-                    # 배포판: Lv80이 안 보이면 → 게임 화면 가운데 살짝 아래(내 캐릭터 발밑) 클릭 → 캐릭터 안 움직임
-                    _cx, _cy = gs_xy(CHAR_CENTER[0], 281)
+                    # 배포판: 게임 화면이 안 보이면(애니메이션) → 새 창 왼쪽 위(초상화 쪽) 클릭 → 캐릭터 안 움직임
+                    _cx, _cy = gs_xy(*ANIM_SKIP_XY)
                     self._click(int(rc[0] + _cx), int(rc[1] + _cy), 1)
                 else:
                     # 내 캐릭터 위(게임 화면 한가운데)를 누름 → 애니메이션은 넘어가고 캐릭터는 안 움직임
@@ -5604,7 +5688,7 @@ class ImageMacroApp:
             try:
                 with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
                     f.write(time.strftime("%H:%M:%S ") + f"입장 애니메이션 넘기기: {_n}번 클릭 → "
-                            + (("Lv80 보임 → 게임 화면" if _lvseen >= 2 else "게임 화면 유지 확인") if _seen_hud
+                            + (("NPC 버튼·Lv80 보임 → 게임 화면" if _lvseen >= 2 else "게임 화면 유지 확인") if _seen_hud
                                else "시간 다 됨 (다음으로)") + "\n")
             except Exception:
                 pass
@@ -7077,8 +7161,9 @@ class ImageMacroApp:
         if last:
             last[-1]["snap_before"] = True
         steps = [x for x in steps if not (x.get("type") == "sleep" and "애니메이션" in x.get("memo", ""))]
-        run = lap_transform_steps(steps) if LAPTOP and lap_info() else steps
-        run = small_steps(dist_name_steps(dist_drop_steps(run)))
+        run = (lap_transform_steps(steps, geom=not SMALL_NORMAL)
+               if (LAPTOP or SMALL_NORMAL) and lap_info() else steps)
+        run = small_steps(dist_anim_steps(dist_name_steps(dist_drop_steps(run))))
         templates = {}
         for st in run:
             for _, fn, _ in step_images(st):
@@ -7464,7 +7549,7 @@ class ImageMacroApp:
             except Exception:
                 pass
         if DIST:
-            _sz = detect_ui_size()
+            _sz = self._detect_ui_by_recv()
             if _sz:
                 try:
                     with open(os.path.join(BASE_DIR, "화면크기.txt"), "w", encoding="utf-8") as f:
@@ -8002,6 +8087,27 @@ class ImageMacroApp:
         except PermissionError:
             self.ui(lambda: messagebox.showwarning("기록 실패", "accounts.csv가 엑셀에서 열려 있어 기록하지 못했습니다.\n"
                                                            f"{acc['id']} / {acc['pw']} / {acc['name']}"))
+
+    def _detect_ui_by_recv(self):
+        """게임 글자 크기 재기: 통장 창 크기를 보고 (640 창이면 그림을 0.8배로 줄여서) 비교"""
+        rr = None
+        try:
+            pos = tuple(int(v) for v in open(os.path.join(BASE_DIR, "받는창위치.txt"),
+                                             encoding="utf-8").read().strip().split(","))[:2]
+            rr = next((o for o in self._other_lineage_rects()
+                       if abs(o[0] - pos[0]) <= 25 and abs(o[1] - pos[1]) <= 25), None)
+        except Exception:
+            rr = None
+        if rr is None:
+            try:
+                rs = [o for o in self._other_lineage_rects() if (o[2] - o[0]) > (o[3] - o[1])]
+                rr = rs[0] if len(rs) == 1 else None
+            except Exception:
+                rr = None
+        if rr is not None:
+            small = (rr[2] - rr[0]) < 740           # 640x360 창 (가로 약 656)
+            return detect_ui_size(small=small, rect=rr)
+        return (detect_ui_size(small=True) or detect_ui_size()) if res_small() else detect_ui_size()
 
     def _reload_templates(self):
         """그림 배율이 바뀌면 (640 맞춤) 이미 읽어 둔 그림을 새 배율로 다시 읽음"""
