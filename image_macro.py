@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "195"
+APP_VERSION = "196"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -5189,16 +5189,11 @@ class ImageMacroApp:
                 r = wintypes.RECT()
                 if u.GetWindowRect(h, ctypes.byref(r)) and r.right - r.left > 300 and r.bottom - r.top > 200:
                     out.append((r.left, r.top, r.right, r.bottom))
-            if DIST and len(out) > 1:
-                # 배포판: 통장 창 자리를 알면 그 창만 (본캐 등 다른 창의 비슷한 버튼을 안 누르게)
-                try:
-                    pos = tuple(int(v) for v in open(os.path.join(BASE_DIR, "받는창위치.txt"),
-                                                     encoding="utf-8").read().strip().split(","))[:2]
-                    mine = [o for o in out if abs(o[0] - pos[0]) <= 25 and abs(o[1] - pos[1]) <= 25]
-                    if mine:
-                        return mine[:1]
-                except Exception:
-                    pass
+            if DIST and SMALL and len(out) > 1:
+                # 640: 통장 창은 640 크기 → 큰 창(본캐 등)은 빼고 찾음 (다른 창의 비슷한 버튼을 안 누르게)
+                small_ = [o for o in out if o[2] - o[0] < 740]
+                if small_:
+                    return small_
             return out
         except Exception:
             return []
