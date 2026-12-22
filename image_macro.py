@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "181"
+APP_VERSION = "182"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1586,7 +1586,7 @@ class ImageMacroApp:
             ttk.Button(sf3, text="🏦 통장 계정", command=self._ask_recv_account).pack(side="left", padx=2)
             ttk.Button(sf4, text="🖥 화면세팅", command=self.layout_setup).pack(side="left", padx=2)
             ttk.Button(sf4, text="⚙ 처음 설정", command=self._dist_setup).pack(side="left", padx=2)
-            self.size_btn = ttk.Button(sf4, text=("📐 크기 고정됨" if os.path.exists(os.path.join(BASE_DIR, "창크기.txt"))
+            self.size_btn = ttk.Button(sf4, text=("📐 크기 고정됨" if os.path.exists(os.path.join(BASE_DIR, "창크기2.txt"))
                                                  else "📐 크기 고정"), command=self._toggle_size_lock)
             self.size_btn.pack(side="left", padx=2)
             self.spot_var = tk.BooleanVar(value=newwin_spot() == "통장옆")
@@ -1633,7 +1633,7 @@ class ImageMacroApp:
             self.set_status("🗺 지저성 마을로 지도 이동 " + ("켬" if self.tele_var.get() else "끔"), "#74b9ff")
         ttk.Checkbutton(sf3, text="🗺지저성", variable=self.tele_var, command=_tele_toggle).pack(side="left", padx=2)
         if not DIST:
-            self.size_btn = ttk.Button(sf3, text=("📐 크기 고정됨" if os.path.exists(os.path.join(BASE_DIR, "창크기.txt"))
+            self.size_btn = ttk.Button(sf3, text=("📐 크기 고정됨" if os.path.exists(os.path.join(BASE_DIR, "창크기2.txt"))
                                                  else "📐 크기 고정"), command=self._toggle_size_lock)
             self.size_btn.pack(side="left", padx=2)
         try:
@@ -1725,20 +1725,21 @@ class ImageMacroApp:
 
     def _locked_size(self):
         try:
-            w, h = [int(v) for v in open(os.path.join(BASE_DIR, "창크기.txt"), encoding="utf-8").read().split("x")[:2]]
+            w, h = [int(v) for v in open(os.path.join(BASE_DIR, "창크기2.txt"), encoding="utf-8").read().split("x")[:2]]
             return (w, h) if w >= 200 and h >= 150 else None
         except Exception:
             return None
 
     def _toggle_size_lock(self):
         """매크로 창 크기 고정: 손으로 원하는 크기로 줄인 뒤 누르면 그 크기를 기억 (다시 누르면 풀림)"""
-        fp = os.path.join(BASE_DIR, "창크기.txt")
+        fp = os.path.join(BASE_DIR, "창크기2.txt")
         if os.path.exists(fp):
             try:
                 os.remove(fp)
             except Exception:
                 pass
             self.size_btn.configure(text="📐 크기 고정")
+            self._geom_t = time.time()
             self.root.geometry("")
             self.set_status("📐 매크로 창 크기 고정 풀림 (내용에 맞게)", "#74b9ff")
             return
@@ -1760,6 +1761,7 @@ class ImageMacroApp:
         except Exception:
             x, y = 0, max(0, self.root.winfo_screenheight() - 600)
         _ls = self._locked_size()
+        self._geom_t = time.time()
         self.root.geometry(f"{_ls[0]}x{_ls[1]}+{x}+{y}" if _ls else f"+{x}+{y}")
         self._last_pos = (x, y)
 
@@ -1772,11 +1774,11 @@ class ImageMacroApp:
                         f.write(f"{pos[0]},{pos[1]}")
                 # 창 크기도 기억: 마우스로 창 테두리를 끌어 줄이거나 늘리면 그 크기를 저장 → 다음에도 그 크기
                 sz = (self.root.winfo_width(), self.root.winfo_height())
-                if getattr(self, "_last_size", None) is None:
-                    self._last_size = sz
+                if getattr(self, "_last_size", None) is None or time.time() - getattr(self, "_geom_t", 0) < 3:
+                    self._last_size = sz           # 켤 때·매크로가 스스로 크기를 바꾼 직후는 저장 안 함
                 elif sz != self._last_size and sz[0] >= 200 and sz[1] >= 150:
                     self._last_size = sz
-                    with open(os.path.join(BASE_DIR, "창크기.txt"), "w", encoding="utf-8") as f:
+                    with open(os.path.join(BASE_DIR, "창크기2.txt"), "w", encoding="utf-8") as f:
                         f.write(f"{sz[0]}x{sz[1]}")
                     if hasattr(self, "size_btn"):
                         self.size_btn.configure(text="📐 크기 고정됨")
@@ -1794,6 +1796,7 @@ class ImageMacroApp:
         self.status_lbl.configure(font=("맑은 고딕", 11 if self.edit_mode.get() else 9, "bold"),
                                   pady=6 if self.edit_mode.get() else 2, wraplength=0 if self.edit_mode.get() else 460)
         _ls = self._locked_size() if hasattr(self, "_locked_size") else None
+        self._geom_t = time.time()
         self.root.geometry(f"{_ls[0]}x{_ls[1]}" if _ls else "")       # 고정 크기 or 내용에 맞게
 
     def switch_scenario(self):
