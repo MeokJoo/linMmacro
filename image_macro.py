@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "183"
+APP_VERSION = "184"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1025,11 +1025,73 @@ SMALL = False      # 이번 실행이 640x360 모드인지
 GS = 1.0           # 그림·좌표 배율 (640x360 = 800x450의 0.8배)
 
 
+GS_FIXED = False   # 실제 게임 창에서 배율을 재서 맞췄는지
+
+
 def set_small(on):
-    global SMALL, GS
+    global SMALL, GS, GS_FIXED
     SMALL = bool(on)
     GS = 0.8 if SMALL else 1.0
+    GS_FIXED = False
     _CTPL.clear()
+
+
+def calibrate_small(rect, log=None):
+    """640x360 창에서 늘 보이는 버튼(메뉴·소지품·레벨)으로 그림 배율을 재서 맞춤 (0.68~1.02)"""
+    global GS, GS_FIXED
+    if not SMALL or GS_FIXED or not rect:
+        return False
+    try:
+        with mss.mss() as sct:
+            box = {"left": int(rect[0]), "top": int(rect[1]), "width": int(rect[2] - rect[0]), "height": int(rect[3] - rect[1])}
+            g = cv2.cvtColor(np.array(sct.grab(box)), cv2.COLOR_BGRA2GRAY)
+    except Exception:
+        return False
+    per = []
+    # 노트북형(큰 글자)은 노트북용 그림이 있는 버튼만으로 잼 (레벨 숫자는 그림이 따로 없어서 빼고)
+    for nm in ("마_메뉴버튼.png", "마_소지품버튼.png", "마_메뉴X.png") + (() if LAPTOP else ("규_HUD레벨80.png",)):
+        p = img_path(nm)
+        if not os.path.isfile(p):
+            continue
+        raw = cv2.imdecode(np.fromfile(p, dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
+        b1 = (0.0, None)
+        # 버튼이 있는 곳만: 메뉴·소지품·X = 오른쪽 위 / 레벨 = 왼쪽 위
+        H_, W_ = g.shape[:2]
+        sub = g[:int(H_ * 0.4), :int(W_ * 0.35)] if nm.startswith("규_HUD") else g[:int(H_ * 0.4), int(W_ * 0.5):]
+        for i in range(35):
+            sc = 0.68 + i * 0.01
+            t = cv2.resize(raw, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA)
+            if t.shape[0] >= sub.shape[0] or t.shape[1] >= sub.shape[1]:
+                continue
+            v = float(cv2.minMaxLoc(cv2.matchTemplate(sub, t, cv2.TM_CCOEFF_NORMED))[1])
+            if v > b1[0]:
+                b1 = (v, sc)
+        if b1[1] is not None:
+            per.append((b1[0], b1[1], nm))
+    good = sorted([x for x in per if x[0] >= 0.82], reverse=True)
+    pick = None
+    for a in good:
+        agree = [x for x in good if abs(x[1] - a[1]) <= 0.05]
+        if len(agree) >= 2:
+            pick = (max(x[0] for x in agree), sum(x[1] for x in agree) / len(agree), "+".join(x[2][:-4] for x in agree))
+            break
+    if pick is None and good and good[0][0] >= 0.93:
+        pick = good[0]
+    best = pick or (max([x[0] for x in per] or [0.0]), None, " / ".join(f"{x[2][:-4]} {x[1]:.2f}·{x[0]:.2f}" for x in per))
+    if best[1] is None:
+        if log:
+            log(f"640 그림 배율 재기: 아직 못 맞춤 ({best[2]})")
+        return False
+    GS, GS_FIXED = round(best[1], 2), True
+    _CTPL.clear()
+    try:
+        with open(os.path.join(BASE_DIR, "그림배율.txt"), "w", encoding="utf-8") as f:
+            f.write(str(GS))
+    except Exception:
+        pass
+    if log:
+        log(f"640 그림 배율 맞춤: {GS} (점수 {best[0]:.2f} · {best[2]}) → 다음부터 이 배율로 찾음")
+    return True
 
 
 def res_name():
@@ -1105,9 +1167,11 @@ def small_steps(steps):
             else:
                 o["offset_x"] = round(float(o.get("offset_x", 0)) * GS, 1)
                 o["offset_y"] = round(float(o.get("offset_y", 0)) * GS, 1)
-        for k in ("area", "red_area"):
-            if k in o:
-                o[k] = box(o[k])
+        if "area" in o:
+            o["area"] = box(o["area"])
+        if isinstance(o.get("red_area"), list) and len(o["red_area"]) >= 4:
+            # 빨간 점 확인 범위 = 찾은 그림 가운데 기준 → 0.8배
+            o["red_area"] = [int(round(v * GS)) for v in o["red_area"][:4]] + o["red_area"][4:]
         if isinstance(o.get("mask"), list):
             o["mask"] = [box(b) for b in o["mask"]]
         if isinstance(o.get("roi_box"), list) and len(o["roi_box"]) == 4:
@@ -5480,12 +5544,43 @@ class ImageMacroApp:
             _end = time.perf_counter() + float(s.get("timeout", 25))
             _n = 0
             _seen_hud = 0
+            _lvseen = 0
+            _gs0 = GS
+
+            def _lgh(m):
+                try:
+                    with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                        f.write(time.strftime("%H:%M:%S ") + m + "\n")
+                except Exception:
+                    pass
             while time.perf_counter() < _end and not self.stop_flag.is_set():
                 rc = self._new_client_rect()
                 if not rc:
                     time.sleep(0.5)
                     continue
-                if _hud is not None and find_best_for_window(_hud, 0.9, rc, None, strict=True)[0] is not None:
+                if GS != _gs0:
+                    _gs0 = GS
+                    _hud = imread_gray(img_path("마_소지품버튼.png")) if img_exists("마_소지품버튼.png") else None
+                if DIST and img_exists("규_HUD레벨80.png"):
+                    # 배포판: 왼쪽 위에 Lv80 레벨이 보이면 = 게임 화면 → 애니메이션 끝 (2번 연속 보이면)
+                    _tl = imread_gray(img_path("규_HUD레벨80.png"))
+                    _K = float(lap_info().get("k", LAP_K)) if LAPTOP and lap_info() else 1.0
+                    _tls = [_tl] + ([cv2.resize(_tl, None, fx=_K, fy=_K)] if _K != 1.0 else [])
+                    if SMALL:
+                        _tls = [cv2.resize(_t, None, fx=_k, fy=_k) if _k != 1.0 else _t
+                                for _t in _tls for _k in (1.0, 0.95, 1.05, 0.9, 1.1)]
+                    _bx = (rc[0], rc[1], rc[0] + int(100 * _K) + 6, rc[1] + int(160 * _K) + 6)
+                    if any(find_best_for_window(_t, 0.84, _bx, None, strict=True)[0] is not None for _t in _tls):
+                        _lvseen += 1
+                        if _lvseen >= 2:
+                            _seen_hud = time.perf_counter()
+                            break
+                        time.sleep(0.4)
+                        continue
+                    _lvseen = 0
+                if _hud is not None and any(find_best_for_window(_hh, 0.86 if SMALL else 0.9, rc, None, strict=True)[0] is not None
+                                            for _hh in ([_hud] + ([cv2.resize(_hud, None, fx=_k, fy=_k) for _k in (0.95, 1.05, 0.9)]
+                                                                  if SMALL else []))):
                     # 게임 화면이 잠깐 보였다가 애니메이션이 시작될 수 있음 → 4초 동안 계속 보여야 끝
                     if not _seen_hud:
                         _seen_hud = time.perf_counter()
@@ -5498,9 +5593,9 @@ class ImageMacroApp:
                     time.sleep(0.5)
                     continue
                 if DIST:
-                    # 배포판: 클릭 대신 키보드 1 → 애니메이션만 넘어가고 캐릭터는 안 움직임
-                    self._activate_new_client()
-                    self._tap(keyboard.KeyCode.from_char("1"))
+                    # 배포판: Lv80이 안 보이면 → 게임 화면 가운데 살짝 아래(내 캐릭터 발밑) 클릭 → 캐릭터 안 움직임
+                    _cx, _cy = gs_xy(CHAR_CENTER[0], 281)
+                    self._click(int(rc[0] + _cx), int(rc[1] + _cy), 1)
                 else:
                     # 내 캐릭터 위(게임 화면 한가운데)를 누름 → 애니메이션은 넘어가고 캐릭터는 안 움직임
                     self._click(int(rc[0] + char_center()[0]), int(rc[1] + char_center()[1]), 1)
@@ -5508,8 +5603,9 @@ class ImageMacroApp:
                 self._wait(1.5)
             try:
                 with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
-                    f.write(time.strftime("%H:%M:%S ") + f"입장 애니메이션 넘기기: {_n}번 {'1번 키' if DIST else '클릭'} → "
-                            + ("게임 화면 유지 확인" if _seen_hud else "시간 다 됨 (다음으로)") + "\n")
+                    f.write(time.strftime("%H:%M:%S ") + f"입장 애니메이션 넘기기: {_n}번 클릭 → "
+                            + (("Lv80 보임 → 게임 화면" if _lvseen >= 2 else "게임 화면 유지 확인") if _seen_hud
+                               else "시간 다 됨 (다음으로)") + "\n")
             except Exception:
                 pass
             return True
@@ -5658,6 +5754,16 @@ class ImageMacroApp:
             return left + x0 + loc[0] + w // 2, top + y0 + loc[1] + h // 2
         res = cv2.matchTemplate(gray[y0:y1, x0:x1], tpl, cv2.TM_CCOEFF_NORMED)
         _, maxv, _, loc = cv2.minMaxLoc(res)
+        if SMALL and maxv < sp.get("threshold", 0.8) and game_img(str(sp.get("image", ""))):
+            # 640x360: 줄인 그림 크기가 실제 화면과 조금 다를 수 있음 → 살짝 작게·크게도 찾아봄
+            for sc in (0.95, 1.05):
+                t2 = cv2.resize(tpl, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR)
+                h2, w2 = t2.shape[:2]
+                if x1 - x0 < w2 or y1 - y0 < h2 or h2 < 6 or w2 < 6:
+                    continue
+                _, mv2, _, lc2 = cv2.minMaxLoc(cv2.matchTemplate(gray[y0:y1, x0:x1], t2, cv2.TM_CCOEFF_NORMED))
+                if mv2 > maxv:
+                    maxv, loc, h, w, tpl = mv2, lc2, h2, w2, t2
         if maxv < sp.get("threshold", 0.8) and EXTRA_SCALES and sp.get("image") in EXTRA_SCALE_IMAGES and not (
                 sp.get("tint") or sp.get("min_bright") or sp.get("color") or sp.get("blue_text") or sp.get("deep_blue")
                 or sp.get("win") == "B"):
@@ -7897,7 +8003,16 @@ class ImageMacroApp:
             self.ui(lambda: messagebox.showwarning("기록 실패", "accounts.csv가 엑셀에서 열려 있어 기록하지 못했습니다.\n"
                                                            f"{acc['id']} / {acc['pw']} / {acc['name']}"))
 
+    def _reload_templates(self):
+        """그림 배율이 바뀌면 (640 맞춤) 이미 읽어 둔 그림을 새 배율로 다시 읽음"""
+        tp = getattr(self, "_tpl_ref", None)
+        if isinstance(tp, dict):
+            for k in list(tp.keys()):
+                if img_exists(k):
+                    tp[k] = imread_gray(img_path(k))
+
     def _worker(self, steps, templates, cfg, from_index=0, resume_acc=None):
+        self._tpl_ref = templates
         loop = 0
         error = None
         acc_queue = None
