@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "205"
+APP_VERSION = "206"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1165,6 +1165,7 @@ def game_img(name):
 
 _SMALL_SC = {}      # 640: 그림별로 잘 맞은 배율 기억
 UI_K = {"k": 1.0}  # 640: 이 PC 게임 안 UI 크기 (1.0 / 1.25) — 출석·우편 때 확인
+CAP_DIR_NAME = "클릭캡처" if DIST else "장면캡처_수동"    # 손으로 누를 때 화면 저장 폴더
 _ALT_TPL = {}
 
 
@@ -1952,6 +1953,9 @@ class ImageMacroApp:
             ttk.Button(sf3, text="실행기록", command=lambda: self._open_file("실행기록.txt")).pack(side="left", padx=2)
             ttk.Button(sf3, text="막힘기록", command=lambda: self._open_file("막힘기록")).pack(side="left", padx=2)
             ttk.Button(sf3, text="🏦 통장 계정", command=self._ask_recv_account).pack(side="left", padx=2)
+            self.cap_btn = ttk.Button(sf3, text="📸 클릭캡처 꺼짐", command=self.toggle_click_capture)
+            self.cap_btn.pack(side="left", padx=2)
+            ttk.Button(sf3, text="📂", width=3, command=self._open_cap_dir).pack(side="left", padx=1)
             ttk.Button(sf4, text="🖥 화면세팅", command=self.layout_setup).pack(side="left", padx=2)
             ttk.Button(sf4, text="⚙ 처음 설정", command=self._dist_setup).pack(side="left", padx=2)
             self.size_btn = ttk.Button(sf4, text=("📐 크기 고정됨" if os.path.exists(os.path.join(BASE_DIR, "창크기2.txt"))
@@ -1998,8 +2002,9 @@ class ImageMacroApp:
         self.autocap_btn = ttk.Button(sf3, command=self.toggle_auto_capture,
                                       text="🖼 자동캡처 켜짐" if self._auto_cap else "🖼 자동캡처 꺼짐")
         self.autocap_btn.pack(side="left", padx=2)
-        self.cap_btn = ttk.Button(sf3, text="📸 클릭캡처 꺼짐", command=self.toggle_click_capture)
-        self.cap_btn.pack(side="left", padx=2)
+        if not DIST:
+            self.cap_btn = ttk.Button(sf3, text="📸 클릭캡처 꺼짐", command=self.toggle_click_capture)
+            self.cap_btn.pack(side="left", padx=2)
         ttk.Button(sf3, text="📂 캡처폴더", command=self.open_capture_dir).pack(side="left", padx=2)
         ttk.Button(sf3, text="🖥 화면세팅", command=self.layout_setup).pack(side="left", padx=2)
         ttk.Button(sf3, text="🏦 통장 계정", command=self._ask_recv_account).pack(side="left", padx=2)
@@ -2047,6 +2052,14 @@ class ImageMacroApp:
         warn.grid(row=4, column=0, columnspan=2, **pad)
         self.edit_frames += [cf, warn]      # 단계 목록(lf)은 항상 보임 — 지금 어느 단계(출석·튜토리얼…)인지 확인용
 
+    def _open_cap_dir(self):
+        d = os.path.join(BASE_DIR, CAP_DIR_NAME)
+        os.makedirs(d, exist_ok=True)
+        try:
+            os.startfile(d)
+        except Exception as e:
+            self.set_status(f"폴더 열기 실패: {d} ({e})", "#ff7675")
+
     def toggle_click_capture(self):
         """직접 게임을 하면서 클릭할 때마다 그 순간 화면을 '장면캡처_수동' 폴더에 저장"""
         from pynput import mouse as _mouse
@@ -2054,12 +2067,12 @@ class ImageMacroApp:
             self._cap_listener.stop()
             self._cap_listener = None
             self.cap_btn.configure(text="📸 클릭캡처 꺼짐")
-            self.set_status(f"클릭캡처 끝 — {getattr(self, '_cap_n', 0)}장 저장 (장면캡처_수동 폴더)", "#55efc4")
+            self.set_status(f"클릭캡처 끝 — {getattr(self, '_cap_n', 0)}장 저장 ({CAP_DIR_NAME} 폴더 · 📂 버튼)", "#55efc4")
             return
         if self.running:
             messagebox.showinfo("알림", "매크로 실행 중에는 켤 수 없습니다. F8로 멈춘 뒤 켜세요.")
             return
-        d = os.path.join(BASE_DIR, "장면캡처_수동")
+        d = os.path.join(BASE_DIR, CAP_DIR_NAME)
         os.makedirs(d, exist_ok=True)
         self._cap_n = len([f for f in os.listdir(d) if f.endswith(".png")])
 
@@ -2067,8 +2080,8 @@ class ImageMacroApp:
             try:
                 img = cv2.cvtColor(raw, cv2.COLOR_BGRA2BGR)
                 rc = self._new_client_rect()
-                if rc and rc[0] <= x <= rc[2] and rc[1] <= y <= rc[3]:
-                    L, T, R, B = rc                          # 게임 창 안을 클릭 → 게임 창만
+                if not DIST and rc and rc[0] <= x <= rc[2] and rc[1] <= y <= rc[3]:
+                    L, T, R, B = rc                          # 게임 창 안을 클릭 → 게임 창만 (배포판은 모니터 전체)
                 else:
                     with mss.mss() as sc:                   # 그 밖 → 클릭한 모니터 전체 (접속기·가입창 등)
                         mon = next((m for m in sc.monitors[1:] if m["left"] <= x < m["left"] + m["width"]
@@ -2234,7 +2247,7 @@ class ImageMacroApp:
 
     def open_capture_dir(self):
         """클릭캡처(손으로 누른 화면) 폴더 → 없으면 자동캡처 폴더 → 없으면 매크로 폴더"""
-        for name in ("장면캡처_수동", "장면캡처_자동"):
+        for name in (CAP_DIR_NAME, "장면캡처_자동"):
             path = os.path.join(BASE_DIR, name)
             if os.path.isdir(path):
                 if sys.platform == "win32":
