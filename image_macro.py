@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "192"
+APP_VERSION = "193"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -744,6 +744,20 @@ def acc_done_today(acc_id):
 def test_mode():
     """테스트 모드: 매크로 폴더에 테스트.txt 가 있으면 → 계정 기록(엑셀) 안 씀 · 05시 기다림 없음"""
     return os.path.exists(os.path.join(BASE_DIR, "테스트.txt"))
+
+
+_TEST_DROP = ("보낼 다이아 0 → 클라이언트 X", "숫자판 MAX 후 0 → 다이아 없음", "(거래창 + 다이아 0)")
+
+
+def test_steps(steps):
+    """테스트 모드: 다이아가 0이어도 끄지 않고 거래까지 끝까지 해 봄 (이미 받은 계정으로 다시 시험)"""
+    if not test_mode():
+        return steps
+    for st in steps:
+        if st.get("type") == "smart":
+            for rs in smart_rule_sets(st):
+                rs[:] = [r for r in rs if not any(k in str(r.get("memo", "")) for k in _TEST_DROP)]
+    return steps
 
 
 def acc_table_save(head, body, force=False):
@@ -1902,6 +1916,20 @@ class ImageMacroApp:
                 self.set_status("🪟 새 게임 창 자리: " + ("위쪽 · 통장 창 오른쪽 옆" if self.spot_var.get()
                                                      else "왼쪽 아래"), "#74b9ff")
             ttk.Checkbutton(sf4, text="새창 통장옆", variable=self.spot_var, command=_spot_toggle).pack(side="left", padx=2)
+            self.test_var = tk.BooleanVar(value=test_mode())
+
+            def _test_toggle():
+                tp = os.path.join(BASE_DIR, "테스트.txt")
+                try:
+                    if self.test_var.get():
+                        open(tp, "w", encoding="utf-8").write("테스트 모드\n")
+                    elif os.path.exists(tp):
+                        os.remove(tp)
+                except Exception:
+                    pass
+                self.set_status("🧪 테스트 모드: 기록 안 함 · 이미 한 계정도 다시 · 다이아 0이어도 거래까지 · 05시 안 기다림"
+                                if self.test_var.get() else "테스트 모드 꺼짐 (평소대로 기록·하루 한 번)", "#ffeaa7")
+            ttk.Checkbutton(sf4, text="🧪테스트", variable=self.test_var, command=_test_toggle).pack(side="left", padx=2)
             _hid = ttk.Frame(r)          # 나머지 버튼은 안 보이는 곳에 (기능은 그대로)
             sf3 = _hid
         else:
@@ -4367,14 +4395,14 @@ class ImageMacroApp:
         try:
             with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
                 if test_mode():
-                    f.write(time.strftime("%H:%M:%S ") + "🧪 테스트 모드 (테스트.txt 있음): 계정 기록 안 함 · 오늘 한 계정도 다시 · 05시 안 기다림\n")
+                    f.write(time.strftime("%H:%M:%S ") + "🧪 테스트 모드: 계정 기록 안 함 · 오늘 한 계정도 다시 · 다이아 0이어도 거래까지 · 05시 안 기다림\n")
                 f.write(time.strftime("%H:%M:%S ") + f"🖥 게임 창 {res_name()} · 게임 글자 "
                         + ("큼 (노트북 그림)" if LAPTOP else "보통 (PC 그림)") + "\n")
         except Exception:
             pass
         run_steps = (lap_transform_steps(self.steps, geom=not SMALL_NORMAL)
                      if (LAPTOP or SMALL_NORMAL) and lap_info() else self.steps)
-        run_steps = small_steps(dist_anim_steps(dist_name_steps(dist_drop_steps(run_steps))))
+        run_steps = test_steps(small_steps(dist_anim_steps(dist_name_steps(dist_drop_steps(run_steps)))))
         templates = {}
         for s in run_steps:
             for _, f, _ in step_images(s):
@@ -7235,7 +7263,7 @@ class ImageMacroApp:
         steps = [x for x in steps if not (x.get("type") == "sleep" and "애니메이션" in x.get("memo", ""))]
         run = (lap_transform_steps(steps, geom=not SMALL_NORMAL)
                if (LAPTOP or SMALL_NORMAL) and lap_info() else steps)
-        run = small_steps(dist_anim_steps(dist_name_steps(dist_drop_steps(run))))
+        run = test_steps(small_steps(dist_anim_steps(dist_name_steps(dist_drop_steps(run)))))
         templates = {}
         for st in run:
             for _, fn, _ in step_images(st):
