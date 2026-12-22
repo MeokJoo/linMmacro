@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "209"
+APP_VERSION = "210"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -4828,6 +4828,7 @@ class ImageMacroApp:
         if _h and abs(_h["p"][0] - x) <= 30 and abs(_h["p"][1] - y) <= 30:
             _h["on"] = time.perf_counter()    # AUTO를 방금 눌렀음 → 2.5초 동안은 다시 안 누름 (켜지는 데 시간 걸림)
         self.last_click = (int(x), int(y))
+        _back = None
         if DIST and sys.platform == "win32":
             # 누를 자리의 창이 앞(활성)이 아니면 먼저 앞으로 → 첫 클릭이 '창 선택'에만 먹히지 않게
             # (통장 창 수락 → 게임 창 다이아 칸처럼 창을 오가며 누를 때)
@@ -4847,6 +4848,9 @@ class ImageMacroApp:
                     except Exception:
                         pass
                     if root:
+                        _nh = getattr(self, "_new_client_hwnd", None)
+                        if _nh and root != _nh:
+                            _back = _nh                  # 다른 창(통장) 누른 뒤엔 게임 창을 다시 앞으로 (ESC가 엉뚱한 창에 안 가게)
                         u.SetForegroundWindow(root)
                         time.sleep(0.25)
                         if u.GetForegroundWindow() != root:      # 윈도우가 막으면 → 그 자리를 한 번 더 눌러서 활성화
@@ -4867,6 +4871,13 @@ class ImageMacroApp:
             time.sleep(0.06)
             self.ms.release(mouse.Button.left)
             time.sleep(0.08)
+        if _back:
+            try:
+                import ctypes
+                time.sleep(0.15)
+                ctypes.windll.user32.SetForegroundWindow(_back)
+            except Exception:
+                pass
 
     def _new_client_rect(self):
         """이번 계정의 새 게임 창 영역 (왼, 위, 오른, 아래)
