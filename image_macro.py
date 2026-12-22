@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "180"
+APP_VERSION = "181"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1560,7 +1560,8 @@ class ImageMacroApp:
                 pass
         pcb.bind("<<ComboboxSelected>>", _pc_changed)
         ttk.Button(sf, text="▶ 실행 (F10)", command=self.start).pack(side="left", padx=2)
-        ttk.Button(sf, text="⏩ 선택 단계부터 (F9)", command=self.start_from_selected).pack(side="left", padx=2)
+        if not DIST:
+            ttk.Button(sf, text="⏩ 선택 단계부터 (F9)", command=self.start_from_selected).pack(side="left", padx=2)
         ttk.Button(sf, text="■ 정지 (F8)", command=self.stop).pack(side="left", padx=2)
         sf2 = ttk.Frame(r)
         sf2.grid(row=6, column=0, columnspan=2, sticky="ew", padx=5, pady=1)
@@ -1575,10 +1576,38 @@ class ImageMacroApp:
         self.root.after(200, self._refresh_last_no)
         sf3 = ttk.Frame(r)
         sf3.grid(row=7, column=0, columnspan=2, sticky="ew", padx=5, pady=2)
-        ttk.Button(sf3, text="계정현황", command=self.show_acc_status).pack(side="left", padx=2)
-        ttk.Button(sf3, text="시나리오2 기록", command=lambda: self._open_file("시나리오2_기록.csv")).pack(side="left", padx=2)
-        ttk.Button(sf3, text="실행기록", command=lambda: self._open_file("실행기록.txt")).pack(side="left", padx=2)
-        ttk.Button(sf3, text="막힘기록", command=lambda: self._open_file("막힘기록")).pack(side="left", padx=2)
+        if DIST:
+            # 배포판: 아래 버튼은 7개만, 2줄로 (계정현황·실행기록·막힘기록·통장 계정 / 화면세팅·처음 설정·크기 고정)
+            sf4 = ttk.Frame(r)
+            sf4.grid(row=8, column=0, columnspan=2, sticky="ew", padx=5, pady=(0, 2))
+            ttk.Button(sf3, text="계정현황", command=self.show_acc_status).pack(side="left", padx=2)
+            ttk.Button(sf3, text="실행기록", command=lambda: self._open_file("실행기록.txt")).pack(side="left", padx=2)
+            ttk.Button(sf3, text="막힘기록", command=lambda: self._open_file("막힘기록")).pack(side="left", padx=2)
+            ttk.Button(sf3, text="🏦 통장 계정", command=self._ask_recv_account).pack(side="left", padx=2)
+            ttk.Button(sf4, text="🖥 화면세팅", command=self.layout_setup).pack(side="left", padx=2)
+            ttk.Button(sf4, text="⚙ 처음 설정", command=self._dist_setup).pack(side="left", padx=2)
+            self.size_btn = ttk.Button(sf4, text=("📐 크기 고정됨" if os.path.exists(os.path.join(BASE_DIR, "창크기.txt"))
+                                                 else "📐 크기 고정"), command=self._toggle_size_lock)
+            self.size_btn.pack(side="left", padx=2)
+            self.spot_var = tk.BooleanVar(value=newwin_spot() == "통장옆")
+
+            def _spot_toggle():
+                try:
+                    with open(os.path.join(BASE_DIR, "새창자리.txt"), "w", encoding="utf-8") as f:
+                        f.write("통장옆" if self.spot_var.get() else "왼쪽아래")
+                except Exception:
+                    pass
+                self.set_status("🪟 새 게임 창 자리: " + ("위쪽 · 통장 창 오른쪽 옆" if self.spot_var.get()
+                                                     else "왼쪽 아래"), "#74b9ff")
+            ttk.Checkbutton(sf4, text="새창 통장옆", variable=self.spot_var, command=_spot_toggle).pack(side="left", padx=2)
+            _hid = ttk.Frame(r)          # 나머지 버튼은 안 보이는 곳에 (기능은 그대로)
+            sf3 = _hid
+        else:
+            ttk.Button(sf3, text="계정현황", command=self.show_acc_status).pack(side="left", padx=2)
+        if not DIST:
+            ttk.Button(sf3, text="시나리오2 기록", command=lambda: self._open_file("시나리오2_기록.csv")).pack(side="left", padx=2)
+            ttk.Button(sf3, text="실행기록", command=lambda: self._open_file("실행기록.txt")).pack(side="left", padx=2)
+            ttk.Button(sf3, text="막힘기록", command=lambda: self._open_file("막힘기록")).pack(side="left", padx=2)
         # 자동캡처 = 매크로가 누를 때마다 화면 저장 (문제 찾기용 · 판단에는 안 씀) → 기본 꺼짐
         try:
             self._auto_cap = open(os.path.join(BASE_DIR, "자동캡처설정.txt"), encoding="utf-8").read().strip() == "켜짐"
@@ -1603,22 +1632,10 @@ class ImageMacroApp:
                 pass
             self.set_status("🗺 지저성 마을로 지도 이동 " + ("켬" if self.tele_var.get() else "끔"), "#74b9ff")
         ttk.Checkbutton(sf3, text="🗺지저성", variable=self.tele_var, command=_tele_toggle).pack(side="left", padx=2)
-        if DIST:
-            ttk.Button(sf3, text="⚙ 처음 설정", command=self._dist_setup).pack(side="left", padx=2)
-            self.spot_var = tk.BooleanVar(value=newwin_spot() == "통장옆")
-
-            def _spot_toggle():
-                try:
-                    with open(os.path.join(BASE_DIR, "새창자리.txt"), "w", encoding="utf-8") as f:
-                        f.write("통장옆" if self.spot_var.get() else "왼쪽아래")
-                except Exception:
-                    pass
-                self.set_status("🪟 새 게임 창 자리: " + ("위쪽 · 통장 창 오른쪽 옆" if self.spot_var.get()
-                                                     else "왼쪽 아래"), "#74b9ff")
-            ttk.Checkbutton(sf3, text="새창 통장옆", variable=self.spot_var, command=_spot_toggle).pack(side="left", padx=2)
-        self.size_btn = ttk.Button(sf3, text=("📐 크기 고정됨" if os.path.exists(os.path.join(BASE_DIR, "창크기.txt"))
-                                             else "📐 크기 고정"), command=self._toggle_size_lock)
-        self.size_btn.pack(side="left", padx=2)
+        if not DIST:
+            self.size_btn = ttk.Button(sf3, text=("📐 크기 고정됨" if os.path.exists(os.path.join(BASE_DIR, "창크기.txt"))
+                                                 else "📐 크기 고정"), command=self._toggle_size_lock)
+            self.size_btn.pack(side="left", padx=2)
         try:
             self._chain_on = open(os.path.join(BASE_DIR, "자동연결.txt"), encoding="utf-8").read().strip() != "꺼짐"
         except Exception:
