@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "186"
+APP_VERSION = "187"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -4314,6 +4314,13 @@ class ImageMacroApp:
             return
         set_laptop(getattr(self, "_pc_mode", "데스크탑용") == "노트북용")
         set_small(res_small())
+        if SMALL and DIST:
+            # 640x360: 형 PC 실측 = 보통 글자(PC 그림 0.8배) → 기본은 보통. 큰 글자 PC는 화면크기640.txt에 '큼'
+            try:
+                _big640 = open(os.path.join(BASE_DIR, "화면크기640.txt"), encoding="utf-8").read().strip() == "큼"
+            except Exception:
+                _big640 = False
+            set_laptop(_big640)
         set_small_normal(SMALL and DIST and not LAPTOP)
         try:
             with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
@@ -5858,7 +5865,7 @@ class ImageMacroApp:
             # 640x360: 줄인 그림 크기가 실제 화면과 조금 다를 수 있음 → 살짝 작게·크게도 찾아봄
             _c = _SMALL_SC.get(sp.get("image"))
             _base = tpl
-            for sc in ([_c] if _c else []) + [0.95, 1.05, 0.92, 1.08, 0.9, 1.1]:
+            for sc in ([_c] if _c else []) + [0.97, 1.03, 0.95, 1.05, 0.92, 1.08, 0.9, 1.1]:
                 t2 = cv2.resize(_base, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR)
                 h2, w2 = t2.shape[:2]
                 if x1 - x0 < w2 or y1 - y0 < h2 or h2 < 6 or w2 < 6:
