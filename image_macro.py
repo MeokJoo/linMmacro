@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "182"
+APP_VERSION = "183"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1011,9 +1011,129 @@ RES_FIX_W = 920
 RES_MIN_W = 770
 
 
+def res_small():
+    """배포판: 게임 창을 640x360으로 씀 (기본). 해상도.txt에 800 이라고 쓰면 예전처럼 800x450"""
+    if not DIST:
+        return False
+    try:
+        return open(os.path.join(BASE_DIR, "해상도.txt"), encoding="utf-8").read().strip() != "800"
+    except Exception:
+        return True
+
+
+SMALL = False      # 이번 실행이 640x360 모드인지
+GS = 1.0           # 그림·좌표 배율 (640x360 = 800x450의 0.8배)
+
+
+def set_small(on):
+    global SMALL, GS
+    SMALL = bool(on)
+    GS = 0.8 if SMALL else 1.0
+    _CTPL.clear()
+
+
+def res_name():
+    return "640x360" if SMALL else "800x450"
+
+
 def res_wrong(w):
-    """새 게임 창 가로(제목줄·옆줄 포함)로 봐서 800x450이 아니면 True"""
+    """새 게임 창 가로(제목줄·옆줄 포함)로 봐서 맞는 해상도가 아니면 True"""
+    if SMALL:
+        return w >= 740 or w < 600          # 640x360 창 = 가로 약 656
     return w >= RES_FIX_W or w < RES_MIN_W
+
+
+# 640x360 모드에서 0.8배로 줄여서 찾는 그림 = 게임 화면 안 그림만 (접속기·제목줄·해상도 설정판은 그대로)
+_GAME_PREFIX = ("규_", "마_", "지_", "받_", "노_", "s2_", "09_", "11_", "12_", "13", "14e_", "s1_이름", "서버끊김")
+_NOSCALE = {"규_기준_타이틀.png", "s2_idlabel.png", "s2_loginfail.png", "s2_loginok.png", "s2_이미실행.png"}
+
+
+def game_img(name):
+    return name not in _NOSCALE and name.startswith(_GAME_PREFIX)
+
+
+def gs_img(name, img):
+    if SMALL and img is not None and game_img(name):
+        return cv2.resize(img, None, fx=GS, fy=GS, interpolation=cv2.INTER_AREA)
+    return img
+
+
+_TB, _LB = 31, 8     # 장면 좌표: 창 제목줄 높이 · 옆 테두리 (이건 해상도 바뀌어도 그대로)
+
+
+def gs_xy(x, y):
+    """장면(창 왼쪽 위 기준) 좌표 → 640x360 창 좌표"""
+    return _LB + (x - _LB) * GS, _TB + (y - _TB) * GS
+
+
+def char_center():
+    x, y = gs_xy(*CHAR_CENTER)
+    return int(x), int(y)
+
+
+def small_steps(steps):
+    """640x360 모드: 단계·규칙 안의 좌표(누를 곳 옮김·찾는 범위 등)를 0.8배로"""
+    if not SMALL:
+        return steps
+    steps = json.loads(json.dumps(steps, ensure_ascii=False))
+
+    def box(b):
+        if not isinstance(b, (list, tuple)) or len(b) != 4:
+            return b
+        x0, y0 = gs_xy(b[0], b[1])
+        x1, y1 = gs_xy(b[2], b[3])
+        return [int(x0), int(y0), int(round(x1)), int(round(y1))]
+
+    def walk(o):
+        if isinstance(o, list):
+            for v in o:
+                walk(v)
+            return
+        if not isinstance(o, dict):
+            return
+        img = o.get("image", "")
+        if "offset_x" in o or "offset_y" in o:
+            if isinstance(img, str) and img and not game_img(img):
+                if img == "규_기준_타이틀.png":
+                    ox, oy = float(o.get("offset_x", 0)), float(o.get("offset_y", 0))
+                    if oy + 16 > _TB:
+                        # 제목 글자 기준으로 게임 화면 안을 누름 → 게임 화면 좌표라 0.8배
+                        nx, ny = gs_xy(ox + 60, oy + 16)
+                        o["offset_x"], o["offset_y"] = round(nx - 60, 1), round(ny - 16, 1)
+                    elif ox > 300:
+                        o["offset_x"] = ox - 160      # 제목줄 오른쪽(X 등) = 창이 160 좁아짐
+            else:
+                o["offset_x"] = round(float(o.get("offset_x", 0)) * GS, 1)
+                o["offset_y"] = round(float(o.get("offset_y", 0)) * GS, 1)
+        for k in ("area", "red_area"):
+            if k in o:
+                o[k] = box(o[k])
+        if isinstance(o.get("mask"), list):
+            o["mask"] = [box(b) for b in o["mask"]]
+        if isinstance(o.get("roi_box"), list) and len(o["roi_box"]) == 4:
+            b = o["roi_box"]
+            o["roi_box"] = [b[0], b[1], int(b[2] * GS), int(b[3] * GS)]
+        for k in ("field_dx", "field_dy"):
+            if k in o:
+                o[k] = round(float(o[k]) * GS, 1)
+        tw = o.get("toward")
+        if isinstance(tw, dict):
+            if isinstance(tw.get("center"), list):
+                cx, cy = gs_xy(tw["center"][0] + 60, tw["center"][1] + 16)
+                tw["center"] = [int(cx - 60), int(cy - 16)]
+            for k in ("near", "step"):
+                if k in tw:
+                    tw[k] = float(tw[k]) * GS
+            if isinstance(tw.get("avoid"), list):
+                tw["avoid"] = [v * GS for v in tw["avoid"]]
+        cir = o.get("circle")
+        if isinstance(cir, dict) and "r" in cir:
+            cir["r"] = float(cir["r"]) * GS
+        for v in o.values():
+            if isinstance(v, (dict, list)):
+                walk(v)
+    walk(steps)
+    return steps
 
 # 게임 창(제목줄 포함) 왼쪽 위 기준 내 캐릭터 자리 = 게임 화면 한가운데
 CHAR_CENTER = (405, 250)
@@ -1064,7 +1184,7 @@ def newwin_spot():
         v = open(os.path.join(BASE_DIR, "새창자리.txt"), encoding="utf-8").read().strip()
         return "통장옆" if v == "통장옆" else "왼쪽아래"
     except Exception:
-        return "왼쪽아래"
+        return "통장옆" if res_small() else "왼쪽아래"     # 640x360이면 기본 = 위쪽 통장 옆
 
 
 def ui_size_saved():
@@ -1122,7 +1242,7 @@ def img_exists(name):
 def imread_gray(path):
     if not os.path.isfile(path):
         return None
-    return cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
+    return gs_img(os.path.basename(path), cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_GRAYSCALE))
 
 
 _CTPL = {}
@@ -1154,8 +1274,8 @@ def load_color_tpl(name):
     """색 비교용 컬러 그림 (한 번만 읽음)"""
     if name not in _CTPL:
         path = img_path(name)
-        _CTPL[name] = (cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)
-                       if os.path.isfile(path) else None)
+        _CTPL[name] = gs_img(name, cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)
+                             if os.path.isfile(path) else None)
     return _CTPL[name]
 
 
@@ -3099,6 +3219,8 @@ class ImageMacroApp:
                     def scr(sx, sy):
                         if so is None:
                             return None
+                        if SMALL:
+                            sx, sy = (sx - 160, sy) if sy < 31 else gs_xy(sx, sy)   # 제목줄은 그대로 · 게임 화면은 0.8배
                         return int(gl + so[0] + sx), int(gt + so[1] + sy)
                     since = now - (stuck["t"] if stuck["stage"] else last_any)
                     # 배포판 시나리오2(출석·우편·거래)는 오래 기다릴 일이 없음 → 20초만 멈춰도 ESC로 풀어봄
@@ -3425,7 +3547,7 @@ class ImageMacroApp:
                         elif cx is not None:
                             _tg = r.get("target") or {}
                             if sys.platform == "win32" and _tg.get("image") == "규_기준_타이틀.png" \
-                                    and int(_tg.get("offset_x", 0)) >= 700 and self._is_receiver_hwnd(self._root_at(cx, cy)):
+                                    and int(_tg.get("offset_x", 0)) >= (540 if SMALL else 700) and self._is_receiver_hwnd(self._root_at(cx, cy)):
                                 # 게임 끄기 X 를 누르려는데 그 자리가 통장 창 → 절대 안 누름
                                 if not _dbg.get(("recvX", r["memo"])):
                                     _dbg[("recvX", r["memo"])] = 1
@@ -4051,8 +4173,9 @@ class ImageMacroApp:
             messagebox.showerror("설정 오류", err)
             return
         set_laptop(getattr(self, "_pc_mode", "데스크탑용") == "노트북용")
+        set_small(res_small())
         run_steps = lap_transform_steps(self.steps) if LAPTOP and lap_info() else self.steps
-        run_steps = dist_name_steps(dist_drop_steps(run_steps))
+        run_steps = small_steps(dist_name_steps(dist_drop_steps(run_steps)))
         templates = {}
         for s in run_steps:
             for _, f, _ in step_images(s):
@@ -5091,10 +5214,10 @@ class ImageMacroApp:
                 _t80 = imread_gray(img_path("s2_lv80.png"))
                 _t1 = imread_gray(img_path("s2_lv1.png")) if img_exists("s2_lv1.png") else None
                 # 'Lv 80' 'Lv 1' 글자만 비교 (뒤의 직업 이름 '사신'은 빼서 마검사·기사 등 다른 직업도 알아봄)
-                if _t80 is not None and _t80.shape[1] > 60:
-                    _t80 = _t80[:, :54]
-                if _t1 is not None and _t1.shape[1] > 60:
-                    _t1 = _t1[:, :54]
+                if _t80 is not None and _t80.shape[1] > int(60 * GS):
+                    _t80 = _t80[:, :int(54 * GS)]
+                if _t1 is not None and _t1.shape[1] > int(60 * GS):
+                    _t1 = _t1[:, :int(54 * GS)]
                 _end = time.perf_counter() + 8
                 while time.perf_counter() < _end and not self.stop_flag.is_set():
                     # 그림은 1280x720 창에서 딴 것 → 800x450 창(0.625배)에서도 찾음
@@ -5374,13 +5497,18 @@ class ImageMacroApp:
                 if _n >= int(s.get("max_clicks", 8)):
                     time.sleep(0.5)
                     continue
-                # 내 캐릭터 위(게임 화면 한가운데)를 누름 → 애니메이션은 넘어가고 캐릭터는 안 움직임
-                self._click(int(rc[0] + CHAR_CENTER[0]), int(rc[1] + CHAR_CENTER[1]), 1)
+                if DIST:
+                    # 배포판: 클릭 대신 키보드 1 → 애니메이션만 넘어가고 캐릭터는 안 움직임
+                    self._activate_new_client()
+                    self._tap(keyboard.KeyCode.from_char("1"))
+                else:
+                    # 내 캐릭터 위(게임 화면 한가운데)를 누름 → 애니메이션은 넘어가고 캐릭터는 안 움직임
+                    self._click(int(rc[0] + char_center()[0]), int(rc[1] + char_center()[1]), 1)
                 _n += 1
                 self._wait(1.5)
             try:
                 with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
-                    f.write(time.strftime("%H:%M:%S ") + f"입장 애니메이션 넘기기: {_n}번 클릭 → "
+                    f.write(time.strftime("%H:%M:%S ") + f"입장 애니메이션 넘기기: {_n}번 {'1번 키' if DIST else '클릭'} → "
                             + ("게임 화면 유지 확인" if _seen_hud else "시간 다 됨 (다음으로)") + "\n")
             except Exception:
                 pass
@@ -5392,7 +5520,7 @@ class ImageMacroApp:
                 if rc:
                     if "애니메이션" in s.get("memo", ""):
                         # 입장 애니메이션 넘기기 → 내 캐릭터 위(한가운데) → 캐릭터 안 움직임
-                        self._click(int(rc[0] + CHAR_CENTER[0]), int(rc[1] + CHAR_CENTER[1]), s.get("clicks", 1))
+                        self._click(int(rc[0] + char_center()[0]), int(rc[1] + char_center()[1]), s.get("clicks", 1))
                     else:
                         self._click(int(rc[0] + (rc[2] - rc[0]) * s["rel"][0]),
                                     int(rc[1] + (rc[3] - rc[1]) * s["rel"][1]), s.get("clicks", 1))
@@ -5737,14 +5865,14 @@ class ImageMacroApp:
                                 f.write(time.strftime("%H:%M:%S ") + m + "\n")
                         except Exception:
                             pass
-                    _lg1(f"새 게임 창 → 해상도 800x450으로 맞추기 (지금 창 가로 {rc0[2] - rc0[0]})")
+                    _lg1(f"새 게임 창 → 해상도 {res_name()}으로 맞추기 (지금 창 가로 {rc0[2] - rc0[0]})")
                     for _ft in range(2):
                         ok_ = self._ensure_1280(_lg1, force=True)
                         self._close_res_panel()
                         rc0 = self._new_client_rect()
                         if ok_ and rc0 and not res_wrong(rc0[2] - rc0[0]):
                             break
-                        _lg1(f"  → 아직 800x450 아님 (창 가로 {rc0[2] - rc0[0] if rc0 else '?'}) → 한 번 더")
+                        _lg1(f"  → 아직 {res_name()} 아님 (창 가로 {rc0[2] - rc0[0] if rc0 else '?'}) → 한 번 더")
                 if rc0 and (not res_wrong(rc0[2] - rc0[0]) or (DIST and rc0[2] - rc0[0] < 1000)):
                     def _lg0(m):
                         try:
@@ -5759,7 +5887,8 @@ class ImageMacroApp:
             if s.get("max_width"):
                 # 새 게임 창이 800x450보다 큼(해상도가 다른 계정) → 해상도를 800x450으로 바꿔 보고, 그래도 크면 에러
                 rc_ = self._new_client_rect()
-                if rc_ and (rc_[2] - rc_[0] > min(int(s["max_width"]), RES_FIX_W) or rc_[2] - rc_[0] < RES_MIN_W):
+                if rc_ and (res_wrong(rc_[2] - rc_[0]) if SMALL else
+                            (rc_[2] - rc_[0] > min(int(s["max_width"]), RES_FIX_W) or rc_[2] - rc_[0] < RES_MIN_W)):
                     if s.get("fix_res") and not fixed_res:
                         fixed_res = True
                         def _lg(m):
@@ -5820,7 +5949,7 @@ class ImageMacroApp:
                         if not gone:
                             touch_retry = True   # 아직 '화면을 터치해 주세요' → 넘어가지 말고 처음부터 다시 확인
                             break
-                        self._wait(1.5)          # 터치 뒤 캐릭터 선택 화면이 다 뜰 때까지 잠깐 (노트북처럼 천천히)
+                        self._wait(0.8 if DIST else 1.5)   # 터치 뒤 캐릭터 선택 화면이 뜰 때까지 잠깐
                     return True
             if touch_retry:
                 if time.perf_counter() > deadline:
@@ -6055,6 +6184,7 @@ class ImageMacroApp:
                     recvs.sort(key=lambda h: (self._win_rect(h) or (9999, 9999))[0] + (self._win_rect(h) or (9999, 9999))[1])
                 todo = [("받는 캐릭터", recvs[0])] if recvs else []
                 todo += [("본캐", h) for h in mains[:1]]
+                set_small(res_small())
                 # 모니터가 여러 개면 → 통장 창이 있는 모니터에 세팅 (없으면 주 모니터)
                 gm = (self._game_monitor(mons, recvs[0]) if recvs else None) or prim
                 ml, mt, mw, mh = gm["left"], gm["top"], gm["width"], gm["height"]
@@ -6073,8 +6203,10 @@ class ImageMacroApp:
                     if self.stop_flag.is_set():
                         break
                     r = self._win_rect(h)
-                    if r and (r[2] - r[0] >= RES_FIX_W or r[2] - r[0] < 700):
-                        L(f"{nm} 창이 큼 (가로 {r[2] - r[0]}) → 800x450으로 바꿈")
+                    if r and nm == "본캐" and SMALL:
+                        L(f"본캐 창은 크기 그대로 (가로 {r[2] - r[0]})")
+                    elif r and res_wrong(r[2] - r[0]):
+                        L(f"{nm} 창 크기가 다름 (가로 {r[2] - r[0]}) → {res_name()}으로 바꿈")
                         u.ShowWindow(h, 9)
                         try:
                             u.SetForegroundWindow(h)
@@ -6082,7 +6214,7 @@ class ImageMacroApp:
                             pass
                         time.sleep(0.5)
                         ok = self._ensure_800_rect(lambda hh=h: self._win_rect(hh), log=lambda m: None)
-                        L(f"  → {'완료' if ok else '실패 (손으로 ≡ → 게임 해상도 → 800x450 해주세요)'}")
+                        L(f"  → {'완료' if ok else f'실패 (손으로 ≡ → 게임 해상도 → {res_name()} 해주세요)'}")
                     elif r:
                         L(f"{nm} 창 크기 OK (가로 {r[2] - r[0]})")
                 # 2) 자리 옮기기
@@ -6150,7 +6282,8 @@ class ImageMacroApp:
         def tpl(n):
             return imread_gray(img_path(n)) if img_exists(n) else None
         T = {k: tpl(n) for k, n in (("menu", "14a_메뉴.png"), ("res", "14b_게임해상도.png"),
-                                     ("r1280", "14c_800x450.png" if img_exists("14c_800x450.png") else "14c_1280x720.png"),
+                                     ("r1280", "14c_640x360.png" if SMALL and img_exists("14c_640x360.png") else
+                                      "14c_800x450.png" if img_exists("14c_800x450.png") else "14c_1280x720.png"),
                                      ("save", "14d_저장.png"),
                                      ("cancel", "s1_해상도취소.png"))}
         if any(v is None for v in T.values()):
@@ -6197,11 +6330,11 @@ class ImageMacroApp:
                 self._click(*p, 1)
             p = wait_find(T["r1280"])
             if not p:
-                L("  → '800x450' 칸을 못 찾음 (다시)")
+                L(f"  → '{res_name()}' 칸을 못 찾음 (다시)")
                 self._close_res_panel()
                 continue
             self._click(*p, 1)
-            L("800x450 선택 → 3초 뒤 저장 (저장이 없으면 그냥 넘어감)")
+            L(f"{res_name()} 선택 → 3초 뒤 저장 (저장이 없으면 그냥 넘어감)")
             if not self._wait(3.0):
                 return False
             p = wait_find(T["save"])
@@ -6213,7 +6346,7 @@ class ImageMacroApp:
             time.sleep(2.0)                                           # 창 크기 바뀔 시간
             rc = self._new_client_rect()
             if rc and not res_wrong(rc[2] - rc[0]):
-                L(f"  → 해상도 800x450 됨 (창 가로 {rc[2] - rc[0]})")
+                L(f"  → 해상도 {res_name()} 됨 (창 가로 {rc[2] - rc[0]})")
                 return True
         rc = self._new_client_rect()
         return bool(rc) and not res_wrong(rc[2] - rc[0])
@@ -6300,7 +6433,7 @@ class ImageMacroApp:
                 except Exception:
                     rr = None
                 if rr and int(rr[2]) + 8 + W <= ml + mw:
-                    cands = [("위쪽 (통장 창 오른쪽 옆)", int(rr[2]) + 8, max(mt, int(rr[1])))]
+                    cands = [("위쪽 (통장 창 오른쪽 옆)", int(rr[2]) + 8, mt)]
         # 다른 리니지M 창(ewfw·본캐)과 안 겹치는 자리 중 첫 번째 (화면이 작은 노트북용) / 다 겹치면 제일 덜 겹치는 곳
         free = [c for c in cands if ov(c[1], c[2]) == 0]
         where, tx, ty = free[0] if free else min(cands, key=lambda c: ov(c[1], c[2]))
@@ -6839,7 +6972,7 @@ class ImageMacroApp:
             last[-1]["snap_before"] = True
         steps = [x for x in steps if not (x.get("type") == "sleep" and "애니메이션" in x.get("memo", ""))]
         run = lap_transform_steps(steps) if LAPTOP and lap_info() else steps
-        run = dist_name_steps(dist_drop_steps(run))
+        run = small_steps(dist_name_steps(dist_drop_steps(run)))
         templates = {}
         for st in run:
             for _, fn, _ in step_images(st):
