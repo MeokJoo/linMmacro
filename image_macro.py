@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "199"
+APP_VERSION = "200"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1265,7 +1265,7 @@ def small_steps(steps):
                         o["offset_x"], o["offset_y"] = round(nx - 60, 1), round(ny - 16, 1)
                     elif ox > 300:
                         # 제목줄 오른쪽(X 등): 640 창 실측 (800에서 731,6 → 640에서 514,-7)
-                        o["offset_x"], o["offset_y"] = ox - 217, oy - 13
+                        o["offset_x"], o["offset_y"] = ox - 177, oy - 13
             else:
                 o["offset_x"] = round(float(o.get("offset_x", 0)) * GS, 1)
                 o["offset_y"] = round(float(o.get("offset_y", 0)) * GS, 1)
@@ -3762,6 +3762,12 @@ class ImageMacroApp:
                                 self._wait(float(r["click_gap"]))
                         elif cx is not None:
                             _tg = r.get("target") or {}
+                            if DIST and _tg.get("image") == "규_기준_타이틀.png" \
+                                    and int(_tg.get("offset_x", 0)) >= (480 if SMALL else 700):
+                                # 끄기 X: 이번 계정 창 제목줄에서 X 그림을 직접 찾아서 누름 (옆의 ㅁ(최대화)를 잘못 누르지 않게)
+                                _px = self._find_close_x()
+                                if _px:
+                                    cx, cy = _px
                             if sys.platform == "win32" and _tg.get("image") == "규_기준_타이틀.png" \
                                     and int(_tg.get("offset_x", 0)) >= (480 if SMALL else 700) and \
                                     not self._x_on_my_window(cx, cy):
@@ -5045,6 +5051,24 @@ class ImageMacroApp:
             return False
         except Exception:
             return True
+
+    def _find_close_x(self):
+        """이번 계정 창 제목줄 오른쪽의 X(닫기) 버튼 자리 — 못 찾으면 None"""
+        try:
+            nrc = self._new_client_rect()
+            if not nrc or not img_exists("창X버튼.png"):
+                return None
+            t = imread_gray(img_path("창X버튼.png"))
+            box = {"left": int(nrc[0]), "top": int(nrc[1]), "width": int(nrc[2] - nrc[0]), "height": 45}
+            with mss.mss() as sc:
+                g = cv2.cvtColor(np.array(sc.grab(box)), cv2.COLOR_BGRA2GRAY)
+            r = cv2.matchTemplate(g, t, cv2.TM_CCOEFF_NORMED)
+            _, v, _, l = cv2.minMaxLoc(r)
+            if v < 0.85:
+                return None
+            return int(nrc[0] + l[0] + t.shape[1] // 2), int(nrc[1] + l[1] + t.shape[0] // 2)
+        except Exception:
+            return None
 
     def _x_on_my_window(self, x, y):
         """끄기 X 자리가 이번 계정 창(제목줄) 안인지 — 아니고 통장·다른 리니지M 창 위면 False"""
