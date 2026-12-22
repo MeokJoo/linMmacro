@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "191"
+APP_VERSION = "192"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -790,11 +790,21 @@ RECV_NAME_IMGS = ("마_ewfw.png", "마_ewfw2.png", "마_ewfw3.png", "마_ewfw목
                   "마_ewfw선택됨.png", "s2_ewfw선택됨.png")
 
 
+def user_img(nm):
+    """내그림에 찍어 둔 그림 경로 (640 창이면 640에서 찍은 것 먼저) · 없으면 None"""
+    cands = ([_N640_ALIAS.get(nm, nm)[:-4] + "_640.png"] if res_small() else []) + [nm]
+    for c in cands:
+        q = os.path.join(USER_IMG_DIR, c)
+        if os.path.isfile(q):
+            return q
+    return None
+
+
 def _is_deep_blue_name(name):
     """배포판: 찍은 통장 이름이 진한 파란 글자인지 (그러면 글자 색만 뽑아서 비교)"""
     try:
-        p = os.path.join(USER_IMG_DIR, name)
-        if not os.path.isfile(p):
+        p = user_img(name)
+        if not p:
             return False
         im = cv2.imdecode(np.fromfile(p, np.uint8), cv2.IMREAD_COLOR)
         d = int((_deep_blue_mask(im) > 0).sum())
@@ -7633,14 +7643,15 @@ class ImageMacroApp:
         for nm, label, tip in (("마_ewfw.png", "③ 통장 머리 위 이름", "통장이 보이는 화면에서 ③ [찍기]를 다시"),
                                ("마_ewfw목록.png", "④ 선택 대상 목록 이름", "통장을 선택한 뒤 ④ [찍기]"),
                                ("마_ewfw선택됨.png", "⑤ 위쪽 가운데 대상 이름", "통장을 선택한 뒤 ⑤ [찍기]")):
-            if not os.path.isfile(os.path.join(USER_IMG_DIR, nm)):
+            _up = user_img(nm)
+            if not _up:
                 add(False, label + " 그림", tip)
                 continue
-            tt = imread_gray(os.path.join(USER_IMG_DIR, nm))
+            tt = imread_gray(_up)
             v = find_on_screen(tt, 0.75)[2] if tt is not None else 0
             if v < 0.75 and _is_deep_blue_name(nm):
                 try:
-                    tc = cv2.imdecode(np.fromfile(os.path.join(USER_IMG_DIR, nm), np.uint8), cv2.IMREAD_COLOR)
+                    tc = cv2.imdecode(np.fromfile(_up, np.uint8), cv2.IMREAD_COLOR)
                     with mss.mss() as sc:
                         shot = cv2.cvtColor(np.array(sc.grab(sc.monitors[0])), cv2.COLOR_BGRA2BGR)
                     vd = float(cv2.minMaxLoc(cv2.matchTemplate(_deep_blue_mask(shot), _deep_blue_mask(tc),
@@ -7652,7 +7663,7 @@ class ImageMacroApp:
             if nm == "마_ewfw.png" and v < 0.75:
                 # 머리 위 이름은 매크로가 '하늘색 글자만' 비교하는 방식도 씀 → 그 방식으로도 확인
                 try:
-                    tc = cv2.imdecode(np.fromfile(os.path.join(USER_IMG_DIR, nm), np.uint8), cv2.IMREAD_COLOR)
+                    tc = cv2.imdecode(np.fromfile(_up, np.uint8), cv2.IMREAD_COLOR)
                     with mss.mss() as sc:
                         shot = cv2.cvtColor(np.array(sc.grab(sc.monitors[0])), cv2.COLOR_BGRA2BGR)
                     bm, tm = _blue_text_mask(shot), _blue_text_mask(tc)
@@ -7846,7 +7857,7 @@ class ImageMacroApp:
 
         def refresh():
             ok, why, ent = perm_info()
-            ue = lambda n: os.path.isfile(os.path.join(USER_IMG_DIR, n))
+            ue = lambda n: user_img(n) is not None
             try:
                 nacc = len(acc_table_load()[1])
             except Exception:
