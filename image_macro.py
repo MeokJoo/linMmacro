@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "198"
+APP_VERSION = "199"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -3763,10 +3763,8 @@ class ImageMacroApp:
                         elif cx is not None:
                             _tg = r.get("target") or {}
                             if sys.platform == "win32" and _tg.get("image") == "규_기준_타이틀.png" \
-                                    and int(_tg.get("offset_x", 0)) >= (480 if SMALL else 700) and (
-                                        self._is_receiver_hwnd(self._root_at(cx, cy)) or
-                                        (DIST and getattr(self, "_new_client_hwnd", None)
-                                         and self._root_at(cx, cy) not in (None, self._new_client_hwnd))):
+                                    and int(_tg.get("offset_x", 0)) >= (480 if SMALL else 700) and \
+                                    not self._x_on_my_window(cx, cy):
                                 # 게임 끄기 X 를 누르려는데 그 자리가 통장 창 → 절대 안 누름
                                 if not _dbg.get(("recvX", r["memo"])):
                                     _dbg[("recvX", r["memo"])] = 1
@@ -5045,6 +5043,22 @@ class ImageMacroApp:
             except Exception:
                 pass
             return False
+        except Exception:
+            return True
+
+    def _x_on_my_window(self, x, y):
+        """끄기 X 자리가 이번 계정 창(제목줄) 안인지 — 아니고 통장·다른 리니지M 창 위면 False"""
+        try:
+            nrc = self._new_client_rect()
+            if nrc and nrc[0] - 4 <= x <= nrc[2] + 4 and nrc[1] - 4 <= y <= nrc[1] + 45:
+                return True               # 이번 계정 창 제목줄 → 누름
+            if self._is_receiver_hwnd(self._root_at(x, y)):
+                return False              # 통장 창 → 절대 안 누름
+            if DIST:
+                for o in self._other_lineage_rects():
+                    if o[0] <= x <= o[2] and o[1] <= y <= o[3]:
+                        return False      # 다른 리니지M 창 위 → 안 누름
+            return True
         except Exception:
             return True
 
