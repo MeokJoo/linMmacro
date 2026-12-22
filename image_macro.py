@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "206"
+APP_VERSION = "207"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1183,6 +1183,24 @@ def _alt_small_tpl(name):
     except Exception:
         t = None
     _ALT_TPL[name] = t
+    return t
+
+
+_BIG_TPL = {}
+
+
+def _big_tpl(name):
+    """큰 UI PC(친구 PC)에서 직접 딴 그림 (이름_640b.png) — 없으면 None"""
+    if name in _BIG_TPL:
+        return _BIG_TPL[name]
+    t = None
+    try:
+        q = os.path.join(IMG_DIR, name[:-4] + "_640b.png") if name.endswith(".png") else ""
+        if q and os.path.isfile(q):
+            t = cv2.imdecode(np.fromfile(q, np.uint8), cv2.IMREAD_GRAYSCALE)
+    except Exception:
+        t = None
+    _BIG_TPL[name] = t
     return t
 
 
@@ -3276,9 +3294,21 @@ class ImageMacroApp:
                     _r["after_rule"] = "거래창: 다이아 계산기"
             if getattr(self, "_f640_K", None) == 1.25:
                 # 이 PC는 게임 안 UI가 1.25배 → 거래 버튼 '좁은 고정 칸'이 어긋남 → 게임 화면 전체에서 찾기
+                _KEEPFIX = {"마_개인거래.png", "마_A잠금.png", "마_A거래.png", "노_거래창X.png"}   # 거래창은 크기 같음
+
+                _TOPRIGHT = {"마_메뉴X.png", "마_메뉴버튼.png", "마_출석체크.png", "마_우편함.png", "마_우편함2.png"}
+
                 def _unfix(o):
                     if isinstance(o, dict):
-                        if o.pop("_fix640", None):
+                        if o.get("_fix640") and o.get("image") in _TOPRIGHT and o.get("area"):
+                            # 오른쪽 위 메뉴는 크게 나와도 오른쪽 위 기준 → 칸만 큰 UI 자리로 옮김
+                            ax0, ay0, ax1, ay1 = o["area"]
+                            cx, cy, hw, hh = (ax0 + ax1) / 2 - 6, (ay0 + ay1) / 2 - 36, (ax1 - ax0) / 2, (ay1 - ay0) / 2
+                            cx, cy = 640 - (640 - cx) * 1.25, cy * 1.25
+                            o["area"] = [int(cx + 6 - hw * 1.25), int(cy + 36 - hh * 1.25),
+                                         int(cx + 6 + hw * 1.25), int(cy + 36 + hh * 1.25)]
+                            o["threshold"] = max(float(o.get("threshold", 0.8)), 0.8)
+                        elif o.get("_fix640") and o.get("image") not in _KEEPFIX and o.pop("_fix640", None):
                             o.pop("area", None)
                             o["threshold"] = max(float(o.get("threshold", 0.8)), 0.78)
                         for _v in o.values():
@@ -3872,6 +3902,17 @@ class ImageMacroApp:
                                     _dbg[("recvX", r["memo"])] = 1
                                     log(f"🛡 '{r['memo']}' — 누를 X가 이번 계정 창이 아님(통장 등) → 안 누름")
                                 continue
+                            if DIST and SMALL and not (_tg.get("image") == "규_기준_타이틀.png"
+                                                       and int(_tg.get("offset_x", 0)) >= 480):
+                                _o = self._client_org()
+                                if _o and _o[0] - 12 <= cx <= _o[0] + 720 and _o[1] - 40 <= cy <= _o[1] + 372 and (
+                                        cy < _o[1] + 1 or cx > _o[0] + 641):
+                                    # 게임 화면 밖(제목줄 X·ㅁ·_ / 오른쪽 도구줄) → 절대 안 누름 (게임 꺼짐 방지)
+                                    if not _dbg.get(("bar", r["memo"])):
+                                        _dbg[("bar", r["memo"])] = 1
+                                        log(f"🛡 '{r['memo']}' — 누를 자리가 게임 화면 밖(제목줄·도구줄) → 안 누름")
+                                    used[rid] = time.perf_counter()
+                                    continue
                             self._click(int(cx), int(cy), r["clicks"])
                         if r.get("hold_key") and self._keys_ok():
                             keys = parse_key_combo(r["hold_key"])
@@ -6215,7 +6256,10 @@ class ImageMacroApp:
         if sp.get("scales"):
             # 크기가 바뀐 창 대비: 여러 배율로 찾아서 가장 잘 맞는 것
             best = None
-            for sc in sp["scales"]:
+            _scl = list(sp["scales"])
+            if UI_K["k"] != 1.0:     # 큰 UI PC: 통장 창 팝업도 크게 나옴
+                _scl += [UI_K["k"] * f for f in (1.0, 0.97, 1.03, 1.06)]
+            for sc in _scl:
                 t2 = tpl if sc == 1 else cv2.resize(tpl, None, fx=sc, fy=sc,
                                                       interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR)
                 h2, w2 = t2.shape[:2]
@@ -6246,6 +6290,9 @@ class ImageMacroApp:
                 if _alt is not None:
                     _cands.append((_alt, [], (1.0, 0.97, 1.03, 0.95, 1.05, 0.92, 1.08, 0.9, 1.1)))
             _k = UI_K["k"]
+            _bt = _big_tpl(str(sp.get("image", ""))) if not (sp.get("color") or sp.get("blue_text") or sp.get("deep_blue")) else None
+            if _bt is not None:   # 큰 UI PC에서 딴 그림 → 큰 UI면 먼저, 아니면 맨 뒤
+                _cands = ([(_bt, [], (1.0, 0.97, 1.03))] + _cands) if _k != 1.0 else (_cands + [(_bt, [], (1.0, 0.97, 1.03))])
             if _k != 1.0 and sp.get("win") != "B":
                 # 이 PC는 게임 안 UI가 크게 나옴 → 그 배율부터 먼저
                 _kc = [(tpl, [], (_k, _k * 0.97, _k * 1.03, _k * 0.94, _k * 1.06))]
@@ -6253,12 +6300,18 @@ class ImageMacroApp:
                     _kc.append((_cands[-1][0], [], (_k, _k * 0.97, _k * 1.03)))
                 _cands = [(tpl, [_c] if _c else [], ())] + _kc + [(b, [], m) for b, cs, m in _cands]
             _tries = [(b, sc) for b, cs, more in _cands for sc in list(cs) + list(more)]
+            _gs = gray[y0:y1, x0:x1]
             for _base, sc in _tries:
+                if _base is None or _base.ndim != _gs.ndim or _base.dtype != _gs.dtype:
+                    continue        # 색 그림·글자 모양 그림 등 비교 방식이 다른 것은 건너뜀
                 t2 = cv2.resize(_base, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR)
                 h2, w2 = t2.shape[:2]
                 if x1 - x0 < w2 or y1 - y0 < h2 or h2 < 6 or w2 < 6:
                     continue
-                _, mv2, _, lc2 = cv2.minMaxLoc(cv2.matchTemplate(gray[y0:y1, x0:x1], t2, cv2.TM_CCOEFF_NORMED))
+                try:
+                    _, mv2, _, lc2 = cv2.minMaxLoc(cv2.matchTemplate(_gs, t2, cv2.TM_CCOEFF_NORMED))
+                except Exception:
+                    continue
                 if mv2 > maxv:
                     maxv, loc, h, w, tpl = mv2, lc2, h2, w2, t2
                     if mv2 >= _thr:
