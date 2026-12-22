@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "187"
+APP_VERSION = "188"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1135,7 +1135,7 @@ SMALL_NORMAL = False   # 640인데 게임 글자가 '보통'(PC형) → 노트�
 def gs_img(name, img, path=""):
     if img is None:
         return img
-    if name in _N640:
+    if name in _N640 or (path and path.endswith("_640.png")):
         return img if SMALL else cv2.resize(img, None, fx=1.25, fy=1.25, interpolation=cv2.INTER_LINEAR)
     if SMALL and game_img(name):
         k = GS
@@ -1208,6 +1208,19 @@ def small_steps(steps):
         if not isinstance(o, dict):
             return
         img = o.get("image", "")
+        if isinstance(img, str) and img in RECV_NAME_IMGS and img_path(img).endswith("_640.png"):
+            try:
+                _c = cv2.imdecode(np.fromfile(img_path(img), np.uint8), cv2.IMREAD_COLOR)
+                _d = int((_deep_blue_mask(_c) > 0).sum())
+                _b = int((_blue_text_mask(_c) > 0).sum())
+                if _d >= 15 and _d > _b:
+                    o["deep_blue"], o["blue_text"] = True, False       # 진한 파란 이름
+                    o["threshold"] = min(float(o.get("threshold", 0.8)), 0.6)
+                elif _b >= 15:
+                    o["blue_text"], o["deep_blue"] = True, False       # 하늘색 이름 → 글자 색만 비교
+                    o["threshold"] = min(float(o.get("threshold", 0.8)), 0.7)
+            except Exception:
+                pass
         if "offset_x" in o or "offset_y" in o:
             if isinstance(img, str) and img and not game_img(img):
                 if img == "규_기준_타이틀.png":
@@ -1351,7 +1364,17 @@ def ui_size_saved():
     return ""
 
 
+_N640_ALIAS = {"마_ewfw2.png": "마_ewfw.png", "마_ewfw3.png": "마_ewfw.png"}
+
+
 def img_path(name):
+    if SMALL and name and name.endswith(".png") and not name.endswith("_640.png"):
+        # 640 창: 640에서 직접 찍은 그림(이름_640.png)이 있으면 그걸 먼저 (통장 이름은 내그림 → 기본 그림 순)
+        st = _N640_ALIAS.get(name, name)[:-4] + "_640.png" if name in RECV_NAME_IMGS else name[:-4] + "_640.png"
+        for d in ((USER_IMG_DIR, IMG_DIR) if name in RECV_NAME_IMGS else (IMG_DIR,)):
+            q = os.path.join(d, st)
+            if os.path.isfile(q):
+                return q
     if name:
         u = os.path.join(USER_IMG_DIR, name)
         if os.path.isfile(u):
@@ -7383,6 +7406,8 @@ class ImageMacroApp:
     def _save_user_imgs(self, img, names):
         os.makedirs(USER_IMG_DIR, exist_ok=True)
         for n in names:
+            if res_small() and n in RECV_NAME_IMGS:
+                n = _N640_ALIAS.get(n, n)[:-4] + "_640.png"      # 640 창에서 찍은 것 → 따로 저장
             cv2.imencode(".png", img)[1].tofile(os.path.join(USER_IMG_DIR, n))
         _CTPL.clear()
 
