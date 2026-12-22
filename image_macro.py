@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "200"
+APP_VERSION = "201"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1072,6 +1072,10 @@ def set_small(on):
     GS = 0.8 if SMALL else 1.0
     GS_FIXED = False
     _CTPL.clear()
+    try:
+        _ALT_TPL.clear()
+    except NameError:
+        pass
 
 
 def calibrate_small(rect, log=None):
@@ -1160,6 +1164,24 @@ def game_img(name):
 
 
 _SMALL_SC = {}      # 640: 그림별로 잘 맞은 배율 기억
+_ALT_TPL = {}
+
+
+def _alt_small_tpl(name):
+    """640에서 딴 그림(_640)이 있는 것의 '원래 그림을 0.8배로 줄인 것' (다른 PC용 예비)"""
+    if name in _ALT_TPL:
+        return _ALT_TPL[name]
+    t = None
+    try:
+        for d in (USER_IMG_DIR, IMG_DIR, IMG_DIR_LAP):
+            q = os.path.join(d, name)
+            if os.path.isfile(q):
+                t = gs_img(name, cv2.imdecode(np.fromfile(q, np.uint8), cv2.IMREAD_GRAYSCALE), q)
+                break
+    except Exception:
+        t = None
+    _ALT_TPL[name] = t
+    return t
 
 
 _N640 = {"규_NPC버튼_640.png", "규_HUD80_640.png"}     # 640x360 화면에서 찍은 그림 (800 창이면 1.25배로)
@@ -5939,9 +5961,11 @@ class ImageMacroApp:
         H, W = gray.shape[:2]
         h, w = tpl.shape[:2]
         _thr = float(sp.get("threshold", 0.8))
-        _small = SMALL and game_img(str(sp.get("image", ""))) and not img_path(str(sp.get("image", ""))).endswith("_640.png")
+        _nat = SMALL and img_path(str(sp.get("image", ""))).endswith("_640.png")
+        _small = SMALL and game_img(str(sp.get("image", "")))
         if _small:
-            _thr = max(0.72, _thr - 0.05)        # 640: 줄인 그림이라 살짝 덜 똑같음
+            # 640: 줄인 그림이라 살짝 덜 똑같음 (640에서 직접 딴 그림은 조금만 덜 엄하게 — 다른 PC는 살짝 다르게 나옴)
+            _thr = max(0.72, _thr - (0.03 if _nat else 0.05))
         x0, y0, x1, y1 = 0, 0, W, H
         if sp.get("pos") and sp.get("radius", 0) > 0:
             cx, cy = sp["pos"][0] - left, sp["pos"][1] - top
@@ -5987,9 +6011,16 @@ class ImageMacroApp:
         _, maxv, _, loc = cv2.minMaxLoc(res)
         if _small and maxv < _thr:
             # 640x360: 줄인 그림 크기가 실제 화면과 조금 다를 수 있음 → 살짝 작게·크게도 찾아봄
+            # 640에서 딴 그림이 이 PC에선 안 맞으면 → 원래 그림(0.8배)으로도 찾아봄
             _c = _SMALL_SC.get(sp.get("image"))
-            _base = tpl
-            for sc in ([_c] if _c else []) + [0.97, 1.03, 0.95, 1.05, 0.92, 1.08, 0.9, 1.1]:
+            _cands = [(tpl, [_c] if _c else [], (0.97, 1.03, 0.95, 1.05) if _nat else
+                       (0.97, 1.03, 0.95, 1.05, 0.92, 1.08, 0.9, 1.1))]
+            if _nat:
+                _alt = _alt_small_tpl(str(sp.get("image", "")))
+                if _alt is not None:
+                    _cands.append((_alt, [], (1.0, 0.97, 1.03, 0.95, 1.05, 0.92, 1.08, 0.9, 1.1)))
+            _tries = [(b, sc) for b, cs, more in _cands for sc in list(cs) + list(more)]
+            for _base, sc in _tries:
                 t2 = cv2.resize(_base, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR)
                 h2, w2 = t2.shape[:2]
                 if x1 - x0 < w2 or y1 - y0 < h2 or h2 < 6 or w2 < 6:
