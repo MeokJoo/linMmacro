@@ -3965,6 +3965,106 @@
       "pc_only": true
      },
      {
+      "memo": "거래창: 오른쪽 소지품의 Choice 상자 먼저 → 더블클릭 (숫자판 MAX·확인)",
+      "when": {
+       "image": "마_Choice상자1.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 7,
+       "area": [
+        540,
+        80,
+        820,
+        400
+       ]
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "also": {
+       "image": "마_개인거래.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 2,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 6,
+      "after_rule": "받는 창(B): 거래 신청 → 수락",
+      "no_confirm": true
+     },
+     {
+      "memo": "거래창: 오른쪽 소지품의 Choice 상자 먼저 → 더블클릭 (숫자판 MAX·확인)",
+      "when": {
+       "image": "마_Choice상자2.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 7,
+       "area": [
+        540,
+        80,
+        820,
+        400
+       ]
+      },
+      "target": null,
+      "unless": [
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "also": {
+       "image": "마_개인거래.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 2,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 6,
+      "after_rule": "받는 창(B): 거래 신청 → 수락",
+      "no_confirm": true
+     },
+     {
       "scroll": 0,
       "memo": "거래창: 다이아 계산기",
       "when": {
@@ -3984,6 +4084,34 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "마_Choice상자1.png",
+        "threshold": 0.9,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         540,
+         80,
+         820,
+         400
+        ]
+       },
+       {
+        "image": "마_Choice상자2.png",
+        "threshold": 0.9,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         540,
+         80,
+         820,
+         400
+        ]
        }
       ],
       "use_click_at": false,
@@ -4022,6 +4150,34 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "마_Choice상자1.png",
+        "threshold": 0.9,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         540,
+         80,
+         820,
+         400
+        ]
+       },
+       {
+        "image": "마_Choice상자2.png",
+        "threshold": 0.9,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         540,
+         80,
+         820,
+         400
+        ]
        }
       ],
       "use_click_at": false,
@@ -4038,7 +4194,11 @@
       "max_fires": 2,
       "after_rule": "숫자판: 확인",
       "after_gap": 0.2,
-      "no_confirm": true
+      "no_confirm": true,
+      "after_order": [
+       "거래창: 다이아 계산기",
+       "숫자판: 확인"
+      ]
      },
      {
       "scroll": 0,

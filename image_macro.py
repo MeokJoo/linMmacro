@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "228"
+APP_VERSION = "229"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -3726,6 +3726,10 @@ class ImageMacroApp:
                         if r.get("shared_cd") and \
                                 time.perf_counter() - fired_time.get(r["memo"], -1e9) < float(r.get("cooldown", 0)):
                             continue        # 같은 이름 규칙(그림만 다른 것)끼리 쿨타임 같이 씀
+                        if r.get("after_order"):
+                            _oa, _ob = r["after_order"][:2]
+                            if _oa not in fired_time or fired_time.get(_ob, 0) <= fired_time.get(_oa, 0):
+                                continue    # 순서: _oa 다음에 _ob 가 다시 눌려야 (상자 확인이 아니라 다이아 확인 뒤에 잠금)
                         if r.get("after_gap") and r.get("after_rule") and \
                                 time.perf_counter() - fired_time.get(r["after_rule"], 0) < float(r["after_gap"]):
                             continue        # 앞 규칙 직후 잠깐 기다림
