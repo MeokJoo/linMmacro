@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "214"
+APP_VERSION = "215"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -6590,6 +6590,20 @@ class ImageMacroApp:
                                 f.write(time.strftime("%H:%M:%S ") + m + "\n")
                         except Exception:
                             pass
+                    try:
+                        # 새 창이 다른 모니터(배율이 다를 수 있음)에 떴으면 → 먼저 게임 모니터로 옮긴 뒤 해상도 바꾸기
+                        with mss.mss() as _sc:
+                            _mons = _sc.monitors[1:]
+                        _gm = self._game_monitor(_mons) if len(_mons) > 1 else None
+                        _cx, _cy = (rc0[0] + rc0[2]) / 2, (rc0[1] + rc0[3]) / 2
+                        if _gm and not (_gm["left"] <= _cx < _gm["left"] + _gm["width"]
+                                        and _gm["top"] <= _cy < _gm["top"] + _gm["height"]):
+                            _lg1("새 게임 창이 다른 모니터에 뜸 → 먼저 게임 모니터로 옮기고 해상도 바꾸기")
+                            self._place_new_client(_lg1)
+                            time.sleep(1.0)
+                            rc0 = self._new_client_rect() or rc0
+                    except Exception:
+                        pass
                     _lg1(f"새 게임 창 → 해상도 {res_name()}으로 맞추기 (지금 창 가로 {rc0[2] - rc0[0]})")
                     for _ft in range(2):
                         ok_ = self._ensure_1280(_lg1, force=True)
@@ -7047,6 +7061,15 @@ class ImageMacroApp:
                 self._click(int(rc[0] + (rc[2] - rc[0]) * 0.45), int(rc[1] + 20), 1)   # 창 활성화(제목줄)
                 time.sleep(0.5)
                 p = wait_find(T["menu"], rect=(rc[0] - 10, rc[1] - 10, rc[2] + 10, rc[3] + 10))
+                if not p:
+                    # 모니터 배율이 달라 제목줄 ≡ 가 크게/작게 보일 수 있음 → 여러 크기로 한 번 더
+                    for _k in (1.25, 1.5, 0.8, 1.1, 1.75, 2.0):
+                        _t = cv2.resize(T["menu"], None, fx=_k, fy=_k)
+                        _x, _y, _ = find_best_for_window(_t, 0.72, (rc[0] - 10, rc[1] - 10, rc[2] + 10, rc[1] + 90),
+                                                         None, strict=True)
+                        if _x is not None:
+                            p = (_x, _y)
+                            break
                 if not p:
                     L("  → 제목줄 ≡ 를 못 찾음 (다시)")
                     continue
