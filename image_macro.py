@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "215"
+APP_VERSION = "216"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1257,8 +1257,9 @@ def dist_anim_steps(steps):
                     continue
                 t = r.get("target")
                 if isinstance(t, dict) and t.get("image") == "규_기준_타이틀.png":
-                    t["offset_x"], t["offset_y"] = ANIM_SKIP_XY[0] - 60, ANIM_SKIP_XY[1] - 16
-                r["memo"] = "입장 애니메이션 → 왼쪽 위 클릭 (NPC 버튼·Lv80 보이면 안 누름)"
+                    # 게임 화면 맨 왼쪽 위 구석 (제목줄 '리니지M' 글자 기준: 왼쪽 52 · 아래 23)
+                    t["offset_x"], t["offset_y"] = -52, 23
+                r["memo"] = "입장 애니메이션 → 게임 화면 맨 왼쪽 위 구석 클릭 (NPC 버튼·Lv80 보이면 안 누름)"
                 r["unless"] = list(r.get("unless") or []) + _game_seen_specs()
     return steps
 
@@ -6158,8 +6159,20 @@ class ImageMacroApp:
                     if _o:
                         self._click(_o[0] + 30, _o[1] + 20, 1)        # 640: 게임 화면 왼쪽 위(초상화)
                     else:
-                        _cx, _cy = gs_xy(*ANIM_SKIP_XY)
-                        self._click(int(rc[0] + _cx), int(rc[1] + _cy), 1)
+                        # 게임 화면(테두리·제목줄 뺀 곳) 맨 왼쪽 위 구석
+                        _gx, _gy = rc[0] + 8, rc[1] + 45
+                        _hh = getattr(self, "_new_client_hwnd", None)
+                        if _hh and sys.platform == "win32":
+                            try:
+                                import ctypes
+                                from ctypes import wintypes
+                                _pt = wintypes.POINT(0, 0)
+                                if ctypes.windll.user32.ClientToScreen(_hh, ctypes.byref(_pt)) and \
+                                        rc[0] <= _pt.x <= rc[0] + 40 and rc[1] <= _pt.y <= rc[1] + 70:
+                                    _gx, _gy = _pt.x, _pt.y
+                            except Exception:
+                                pass
+                        self._click(int(_gx + 4), int(_gy + 4), 1)
                 else:
                     # 내 캐릭터 위(게임 화면 한가운데)를 누름 → 애니메이션은 넘어가고 캐릭터는 안 움직임
                     self._click(int(rc[0] + char_center()[0]), int(rc[1] + char_center()[1]), 1)
