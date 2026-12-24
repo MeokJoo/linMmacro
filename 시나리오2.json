@@ -840,7 +840,11 @@
       "fallback_times": 2,
       "max_fires": 3,
       "after_rule": "숫자판: MAX",
-      "after_gap": 1.5
+      "after_gap": 1.5,
+      "after_order": [
+       "거래창: 다이아 계산기",
+       "숫자판: MAX"
+      ]
      },
      {
       "scroll": 0,
@@ -4010,9 +4014,10 @@
       "fallback_at": null,
       "fallback_use_walk": false,
       "fallback_times": 2,
-      "max_fires": 6,
+      "max_fires": 2,
       "after_rule": "받는 창(B): 거래 신청 → 수락",
-      "no_confirm": true
+      "no_confirm": true,
+      "before_rule": "거래창: 상자 숫자판이 0 (못 올리는 상자) → 취소 · 상자는 건너뜀"
      },
      {
       "memo": "거래창: 오른쪽 소지품의 Choice 상자 먼저 → 더블클릭 (숫자판 MAX·확인)",
@@ -4060,8 +4065,46 @@
       "fallback_at": null,
       "fallback_use_walk": false,
       "fallback_times": 2,
-      "max_fires": 6,
+      "max_fires": 2,
       "after_rule": "받는 창(B): 거래 신청 → 수락",
+      "no_confirm": true,
+      "before_rule": "거래창: 상자 숫자판이 0 (못 올리는 상자) → 취소 · 상자는 건너뜀"
+     },
+     {
+      "memo": "거래창: 상자 숫자판이 0 (못 올리는 상자) → 취소 · 상자는 건너뜀",
+      "when": {
+       "image": "마_숫자판MAX.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -129,
+       "offset_y": 164
+      },
+      "target": null,
+      "unless": [],
+      "also": {
+       "image": "s2_숫자0.png",
+       "threshold": 0.9,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0
+      },
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 3,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 2,
+      "after_rule": "거래창: 오른쪽 소지품의 Choice 상자 먼저 → 더블클릭 (숫자판 MAX·확인)",
+      "after_gap": 1.2,
+      "before_rule": "거래창: 다이아 계산기",
       "no_confirm": true
      },
      {
@@ -4127,7 +4170,10 @@
       "fallback_times": 2,
       "max_fires": 1,
       "after_rule": "받는 창(B): 거래 신청 → 수락",
-      "no_confirm": true
+      "no_confirm": true,
+      "unless_off_after": [
+       "거래창: 상자 숫자판이 0 (못 올리는 상자) → 취소 · 상자는 건너뜀"
+      ]
      },
      {
       "scroll": 0,
@@ -4198,6 +4244,9 @@
       "after_order": [
        "거래창: 다이아 계산기",
        "숫자판: 확인"
+      ],
+      "unless_off_after": [
+       "거래창: 상자 숫자판이 0 (못 올리는 상자) → 취소 · 상자는 건너뜀"
       ]
      },
      {
