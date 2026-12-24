@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "230"
+APP_VERSION = "231"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -827,6 +827,21 @@ def _is_deep_blue_name(name):
         return False
 
 
+def _is_white_name(name):
+    """배포판: 찍은 통장 이름이 흰 글자인지 (하늘색·진한 파랑이 거의 없음)"""
+    try:
+        p = user_img(name)
+        if not p:
+            return False
+        im = cv2.imdecode(np.fromfile(p, np.uint8), cv2.IMREAD_COLOR)
+        b = int((_blue_text_mask(im) > 0).sum()) + int((_deep_blue_mask(im) > 0).sum())
+        g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
+        w = int((g > 150).sum())
+        return b < 12 and w >= 15
+    except Exception:
+        return False
+
+
 DIST_DROP = ()        # (빼는 규칙 없음 — '선택 대상' 탭은 지저성 도착 뒤에만: 규칙의 need 로 막음)
 
 
@@ -856,7 +871,8 @@ def dist_name_steps(steps):
     if not DIST:
         return steps
     deep = {n for n in RECV_NAME_IMGS if _is_deep_blue_name(n)}
-    if not deep:
+    white = {n for n in RECV_NAME_IMGS if n not in deep and _is_white_name(n)}
+    if not deep and not white:
         return steps
     import copy as _cp
     steps = _cp.deepcopy(steps)
@@ -866,6 +882,10 @@ def dist_name_steps(steps):
             sp["deep_blue"] = True
             sp["blue_text"] = False
             sp["threshold"] = min(float(sp.get("threshold", 0.8)), 0.6)
+        elif isinstance(sp, dict) and sp.get("image") in white:
+            # 통장 이름이 흰 글자(하늘색 아님) → 하늘색 글자만 보는 비교를 끄고 그림 그대로 비교
+            sp["blue_text"] = False
+            sp["threshold"] = 0.75
 
     def rule(r):
         for kk in ("when", "target", "also", "pause_need", "need"):
@@ -7143,8 +7163,9 @@ class ImageMacroApp:
                     x, y, _ = find_on_screen(t, thr)
                     if x is None:
                         # 창 크기에 따라 설정판 글자 크기가 다를 수 있음 → 여러 크기로
-                        for _k in (0.8, 1.1, 1.25, 0.9):
-                            x, y, _ = find_on_screen(cv2.resize(t, None, fx=_k, fy=_k), thr)
+                        # (창이 크면 설정판도 크게 나옴 → 1.5배·2배·2.4배까지)
+                        for _k in (0.8, 1.1, 1.25, 0.9, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 0.7):
+                            x, y, _ = find_on_screen(cv2.resize(t, None, fx=_k, fy=_k), min(thr, 0.82))
                             if x is not None:
                                 break
                 if x is not None:
