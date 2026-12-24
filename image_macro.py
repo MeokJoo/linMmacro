@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "226"
+APP_VERSION = "227"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -1961,7 +1961,10 @@ class ImageMacroApp:
         ttk.Label(sf2, textvariable=self.last_no_var, foreground="#6c5ce7", font=("맑은 고딕", 9, "bold")).pack(side="right", padx=4)
         _ln = last_no_load()[0]
         self.start_no_var = tk.StringVar(value=str(_ln + 1 if _ln else 1))
-        ttk.Spinbox(sf2, from_=1, to=99999, width=6, textvariable=self.start_no_var).pack(side="right")
+        ttk.Button(sf2, text="💾 저장", width=6, command=self._save_start_no).pack(side="right", padx=(2, 0))
+        _sp = ttk.Spinbox(sf2, from_=1, to=99999, width=6, textvariable=self.start_no_var)
+        _sp.pack(side="right")
+        _sp.bind("<Return>", lambda e: self._save_start_no())
         ttk.Label(sf2, text="시작 순번", font=("맑은 고딕", 9)).pack(side="right", padx=(8, 2))
         self.root.after(200, self._refresh_last_no)
         sf3 = ttk.Frame(r)
@@ -8609,6 +8612,24 @@ class ImageMacroApp:
             return "PC"
         return "노트북" if getattr(self, "_pc_mode", "데스크탑용") == "노트북용" else "PC"
 
+    def _save_start_no(self):
+        """시작 순번을 손으로 넣고 [저장](또는 Enter) → 다음 계정부터 그 번호로 시작 (다시 켜도 그대로)"""
+        try:
+            n = max(1, int(str(self.start_no_var.get()).strip()))
+        except Exception:
+            self.set_status("시작 순번은 숫자로 넣어 주세요", "#ff7675")
+            return
+        last_no_save(n - 1, "(직접지정)")          # 마지막 = n-1 → 다음은 n번부터
+        self._start_no = n
+        self._requeue = True                        # 돌리는 중이면 다음 계정부터 이 번호로
+        self._refresh_last_no()
+        self.set_status(f"💾 시작 순번 {n}번 저장 → 다음 계정부터 {n}번부터", "#55efc4")
+        try:
+            with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                f.write(time.strftime("%H:%M:%S ") + f"💾 시작 순번 {n}번으로 저장 (손으로)\n")
+        except Exception:
+            pass
+
     def _refresh_last_no(self):
         try:
             n, i = last_no_load()
@@ -8935,6 +8956,11 @@ class ImageMacroApp:
                         if self.stop_flag.is_set():
                             break
                         continue
+                    if getattr(self, "_requeue", False):
+                        self._requeue = False             # 시작 순번을 손으로 저장함 → 그 번호부터 다시 줄 세우기
+                        _q2 = self._load_acc_queue()
+                        if _q2:
+                            acc_queue = _q2
                     acc = acc_queue.pop(0)
                     self._ensure_prev_closed()        # 지난 계정이 시간 초과 등으로 끝나 창이 남아 있으면 먼저 끔 (창 3개 방지)
                     self._client_hwnd = None
