@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "223"
+APP_VERSION = "224"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -6967,7 +6967,7 @@ class ImageMacroApp:
                 except Exception:
                     dpi = 96
                 if dpi != 96:
-                    L(f"⚠ 윈도우 배율이 {round(dpi / 96 * 100)}% 예요 → 100%로 바꿔주세요 (디스플레이 설정 → 배율)")
+                    L(f"⚠ 윈도우 배율이 {round(dpi / 96 * 100)}% 예요 → 매크로 폴더의 화면배율100.bat 실행 후 로그아웃(재부팅)하세요 (설정에 100%로 보여도 로그아웃 전엔 예전 배율이 남음)")
                 with mss.mss() as sc:
                     mons = sc.monitors[1:]
                 prim = next((m for m in mons if m["left"] <= 0 < m["left"] + m["width"]
