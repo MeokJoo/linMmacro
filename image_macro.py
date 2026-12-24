@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "218"
+APP_VERSION = "219"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -6057,7 +6057,34 @@ class ImageMacroApp:
                     except Exception:
                         pass
                 self._place_failed = not self._place_new_client(_lgp)
-            return self._run_smart(s, templates)
+            # 이 계정 게임 글자 크기(왼쪽 위 80으로 잰 것)가 지금 그림(노트북/PC)과 다르면 → 이번 계정만 맞는 쪽 그림으로
+            _uk = getattr(self, "_ui80_k", None)
+            _prev_lap = LAPTOP
+            if DIST and not SMALL and _uk and lap_info():
+                _K = float(lap_info().get("k", LAP_K))
+                _want = abs(_uk - _K) < abs(_uk - 1.0)
+                if _want != LAPTOP:
+                    _base = next((st for st in self.steps if st.get("type") == "smart"
+                                  and st.get("memo") == s.get("memo")), None)
+                    if _base is not None:
+                        set_laptop(_want)
+                        _st1 = lap_transform_steps([_base]) if _want else [json.loads(json.dumps(_base))]
+                        s = test_steps(small_steps(dist_anim_steps(dist_name_steps(dist_drop_steps(_st1)))))[0]
+                        templates = dict(templates)
+                        for _, _f, _ in step_images(s):
+                            if _f and img_exists(_f):
+                                templates[_f] = imread_gray(img_path(_f))
+                        try:
+                            with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                                f.write(time.strftime("%H:%M:%S ") + f"🔁 게임 글자 {_uk:.2f}배 → 이번 계정은 "
+                                        + ("노트북(큰 글자)" if _want else "PC(보통 글자)") + " 그림으로 규칙 진행\n")
+                        except Exception:
+                            pass
+            try:
+                return self._run_smart(s, templates)
+            finally:
+                if LAPTOP != _prev_lap:
+                    set_laptop(_prev_lap)
         if t == "touch_new":
             def _lg2(m):
                 try:
@@ -6095,6 +6122,7 @@ class ImageMacroApp:
             _seen_hud = 0
             _lvseen = 0
             _gs0 = GS
+            self._ui80_k = None
 
             def _lgh(m):
                 try:
@@ -6178,9 +6206,24 @@ class ImageMacroApp:
                     self._click(int(rc[0] + char_center()[0]), int(rc[1] + char_center()[1]), 1)
                 _n += 1
                 self._wait(1.5)
+            if DIST and not SMALL and img_exists("규_HUD레벨80.png"):
+                # 이 계정 게임 글자 크기 재기 (왼쪽 위 '80' 크기: 1배 = PC 그림 / 1.25배 = 노트북 그림)
+                try:
+                    _rc8 = self._new_client_rect()
+                    _t8 = cv2.imdecode(np.fromfile(os.path.join(IMG_DIR, "규_HUD레벨80.png"), np.uint8), cv2.IMREAD_GRAYSCALE)
+                    if _rc8 is not None and _t8 is not None:
+                        _ks8 = [1.0, 0.97, 1.03, LAP_K, LAP_K * 0.97, LAP_K * 1.03]
+                        _bx8 = (_rc8[0], _rc8[1], _rc8[0] + 140, _rc8[1] + 200)
+                        _sc8 = [find_best_for_window(_t8 if _k == 1.0 else cv2.resize(_t8, None, fx=_k, fy=_k),
+                                                     0.5, _bx8, None, strict=True)[2] for _k in _ks8]
+                        if max(_sc8) >= 0.86:
+                            self._ui80_k = _ks8[_sc8.index(max(_sc8))]
+                except Exception:
+                    pass
             try:
                 with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
-                    f.write(time.strftime("%H:%M:%S ") + f"입장 애니메이션 넘기기: {_n}번 클릭 → "
+                    f.write(time.strftime("%H:%M:%S ") + (f"(게임 글자 {self._ui80_k:.2f}배) " if self._ui80_k else "")
+                            + f"입장 애니메이션 넘기기: {_n}번 클릭 → "
                             + (("NPC 버튼·Lv80 보임 → 게임 화면" if _lvseen >= 2 else "게임 화면 유지 확인") if _seen_hud
                                else "시간 다 됨 (다음으로)") + "\n")
             except Exception:
