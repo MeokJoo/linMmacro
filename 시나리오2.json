@@ -3969,7 +3969,7 @@
       "pc_only": true
      },
      {
-      "memo": "거래창: 오른쪽 소지품의 Choice 상자 먼저 → 더블클릭 (숫자판 MAX·확인)",
+      "memo": "거래창: Choice 상자 ① 더블클릭 (숫자판 MAX·확인)",
       "when": {
        "image": "마_Choice상자1.png",
        "threshold": 0.9,
@@ -4014,13 +4014,13 @@
       "fallback_at": null,
       "fallback_use_walk": false,
       "fallback_times": 2,
-      "max_fires": 2,
+      "max_fires": 1,
       "after_rule": "받는 창(B): 거래 신청 → 수락",
       "no_confirm": true,
       "before_rule": "거래창: 상자 숫자판이 0 (못 올리는 상자) → 취소 · 상자는 건너뜀"
      },
      {
-      "memo": "거래창: 오른쪽 소지품의 Choice 상자 먼저 → 더블클릭 (숫자판 MAX·확인)",
+      "memo": "거래창: Choice 상자 ② 더블클릭 (숫자판 MAX·확인)",
       "when": {
        "image": "마_Choice상자2.png",
        "threshold": 0.9,
@@ -4065,10 +4065,11 @@
       "fallback_at": null,
       "fallback_use_walk": false,
       "fallback_times": 2,
-      "max_fires": 2,
-      "after_rule": "받는 창(B): 거래 신청 → 수락",
+      "max_fires": 1,
+      "after_rule": "거래창: Choice 상자 ① 더블클릭 (숫자판 MAX·확인)",
       "no_confirm": true,
-      "before_rule": "거래창: 상자 숫자판이 0 (못 올리는 상자) → 취소 · 상자는 건너뜀"
+      "before_rule": "거래창: 상자 숫자판이 0 (못 올리는 상자) → 취소 · 상자는 건너뜀",
+      "after_gap": 1.5
      },
      {
       "memo": "거래창: 상자 숫자판이 0 (못 올리는 상자) → 취소 · 상자는 건너뜀",
@@ -4102,7 +4103,7 @@
       "fallback_use_walk": false,
       "fallback_times": 2,
       "max_fires": 2,
-      "after_rule": "거래창: 오른쪽 소지품의 Choice 상자 먼저 → 더블클릭 (숫자판 MAX·확인)",
+      "after_rule": "거래창: Choice 상자 ① 더블클릭 (숫자판 MAX·확인)",
       "after_gap": 1.2,
       "before_rule": "거래창: 다이아 계산기",
       "no_confirm": true
@@ -4172,7 +4173,12 @@
       "after_rule": "받는 창(B): 거래 신청 → 수락",
       "no_confirm": true,
       "unless_off_after": [
+       "거래창: Choice 상자 ② 더블클릭 (숫자판 MAX·확인)",
        "거래창: 상자 숫자판이 0 (못 올리는 상자) → 취소 · 상자는 건너뜀"
+      ],
+      "unless_off_gap": [
+       "거래창: Choice 상자 ① 더블클릭 (숫자판 MAX·확인)",
+       6
       ]
      },
      {
@@ -4246,7 +4252,12 @@
        "숫자판: 확인"
       ],
       "unless_off_after": [
+       "거래창: Choice 상자 ② 더블클릭 (숫자판 MAX·확인)",
        "거래창: 상자 숫자판이 0 (못 올리는 상자) → 취소 · 상자는 건너뜀"
+      ],
+      "unless_off_gap": [
+       "거래창: Choice 상자 ① 더블클릭 (숫자판 MAX·확인)",
+       6
       ]
      },
      {

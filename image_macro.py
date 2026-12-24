@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "231"
+APP_VERSION = "232"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -3757,7 +3757,9 @@ class ImageMacroApp:
                         if r["when"] and p is None:
                             continue
                         _ul = r["unless"]
-                        if r.get("unless_off_after") and any(n in fired_names for n in r["unless_off_after"]):
+                        if (r.get("unless_off_after") and any(n in fired_names for n in r["unless_off_after"])) or \
+                                (r.get("unless_off_gap") and r["unless_off_gap"][0] in fired_time and
+                                 time.perf_counter() - fired_time[r["unless_off_gap"][0]] > float(r["unless_off_gap"][1])):
                             # 못 올리는 상자를 건너뛰기로 함 → 상자 그림 때문에 막히던 건 무시
                             _ul = [u for u in _ul if not str(u.get("image", "")).startswith("마_Choice")]
                         _blk = next((u for u in _ul if seen(u) is not None), None)
