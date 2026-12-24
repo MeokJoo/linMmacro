@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "225"
+APP_VERSION = "226"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -610,8 +610,8 @@ def last_no_load():
     """마지막으로 한 순번 (없으면 0) — 오늘(05시 기준)이 아니면 0 (새 날은 1번부터)"""
     try:
         v = open(_last_no_path(), encoding="utf-8").read().split()
-        if len(v) > 2 and float(v[2]) != game_day_start():
-            return 0, ""
+        if not DIST and len(v) > 2 and float(v[2]) != game_day_start():
+            return 0, ""            # (배포판은 하루 기준 없음 → 날이 바뀌어도 마지막 순번 이어서)
         return int(v[0]), (v[1] if len(v) > 1 else "")
     except Exception:
         return 0, ""
@@ -4467,7 +4467,7 @@ class ImageMacroApp:
         if not getattr(self, "_chain_starting", False):
             self._chain_mode = ""          # 손으로 시작 → 자동 넘어가기 기록 지움
         self._chain_starting = False
-        if last_no_day() != game_day_start() and acc_renumber_by_access():
+        if not DIST and last_no_day() != game_day_start() and acc_renumber_by_access():
             # 새 날(05시 지남) 처음 실행 → 오래 접속 안 한 순으로 순번 다시 매기고 1번부터
             self.start_no_var.set("1")
             self._refresh_last_no()
@@ -8883,7 +8883,7 @@ class ImageMacroApp:
                         acc_queue = self._load_acc_queue()
                         n_total = len(acc_queue)
                     _day = game_day_start()
-                    if getattr(self, "_queue_day", None) not in (None, _day):
+                    if not DIST and getattr(self, "_queue_day", None) not in (None, _day):
                         # 오전 5시가 지나 새 날 → 오늘 날짜 칸(N) 만들고 계정 목록 다시 읽기
                         acc_ensure_today()
                         self._start_no = 1                 # 새 날 → 1번부터 다시
@@ -8901,6 +8901,8 @@ class ImageMacroApp:
                         acc_queue = self._load_acc_queue()      # 그 사이 새로 생긴 계정이 있으면 이어서
                     if not acc_queue and (test_mode() or DIST):
                         # 테스트 모드 / 배포판(하루 제한 없음): 다 돌았으면 05시 안 기다리고 처음부터 다시
+                        _ln, _ = last_no_load()
+                        self._start_no = (_ln + 1) if _ln else 0     # 한 바퀴 돈 뒤에도 마지막 한 계정 다음부터
                         acc_queue = self._load_acc_queue()
                         self._s2_skip = {}
                         try:
