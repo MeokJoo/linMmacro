@@ -512,14 +512,6 @@
       "teleport": true,
       "memo": "지도: '지저성 마을' 골라짐 → 이동하기",
       "when": {
-       "image": "지_지도제목지저성.png",
-       "threshold": 0.85,
-       "pos": null,
-       "radius": 0,
-       "offset_x": 0,
-       "offset_y": 0
-      },
-      "target": {
        "image": "지_이동하기.png",
        "threshold": 0.8,
        "pos": null,
@@ -527,10 +519,12 @@
        "offset_x": 0,
        "offset_y": 0
       },
+      "target": null,
       "unless": [],
       "cooldown": 6,
       "max_fires": 4,
-      "after_rule": "우편함 끝 → 닫기"
+      "after_rule": "지도: 월드맵에서 '지저성 마을' 클릭",
+      "after_gap": 1.0
      },
      {
       "use_click_at": false,
@@ -558,8 +552,8 @@
        "threshold": 0.78,
        "pos": null,
        "radius": 0,
-       "offset_x": 6,
-       "offset_y": -32
+       "offset_x": -1,
+       "offset_y": -31
       },
       "unless": [
        {
