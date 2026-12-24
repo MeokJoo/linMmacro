@@ -17,11 +17,10 @@ if exist "%~dp0image_macro.py" (
 )
 echo 설치 폴더: %APPDIR%>> "%LOG%"
 
-rem --- 1) 파이썬 ---
-set "PYDIR="
-for /f "delims=" %%i in ('python -c "import sys,os;print(os.path.dirname(sys.executable))" 2^>nul') do set "PYDIR=%%i"
-if not defined PYDIR for /f "delims=" %%i in ('py -c "import sys,os;print(os.path.dirname(sys.executable))" 2^>nul') do set "PYDIR=%%i"
+rem --- 1) 파이썬 (없으면 자동 설치 → 설치가 끝나면 다시 실행할 필요 없이 바로 이어서) ---
+call :FINDPY
 if not defined PYDIR goto NOPY
+:PYOK
 echo [1/4] 파이썬 OK (%PYDIR%)
 echo python OK %PYDIR%>> "%LOG%"
 
@@ -29,6 +28,11 @@ rem --- 2) 깃 ---
 set "HASGIT=1"
 where git >nul 2>nul
 if errorlevel 1 set "HASGIT=0"
+if "%HASGIT%"=="0" if exist "%APPDIR%image_macro.py" (
+    echo [2/4] git 없음 - 압축으로 받은 폴더라 git 없이 진행 ^(업데이트는 압축으로 자동^)
+    echo no git - zip mode>> "%LOG%"
+    goto PKG
+)
 if "%HASGIT%"=="0" goto NOGIT
 echo [2/4] git OK
 echo git OK>> "%LOG%"
@@ -70,16 +74,47 @@ exit /b
 
 :NOPY
 echo no python>> "%LOG%"
-echo [1/4] 파이썬이 없습니다 → 설치를 시작합니다. (확인창이 뜨면 '예')
-winget install --id Python.Python.3.12 -e --silent --accept-source-agreements --accept-package-agreements >> "%LOG%" 2>&1
-if errorlevel 1 (
-    echo   자동 설치가 안 됩니다. 열리는 페이지에서 Python 을 받아 설치하세요.
-    echo   ※ 설치 첫 화면 아래 'Add python.exe to PATH' 를 꼭 체크!
-    start https://www.python.org/downloads/windows/
+echo [1/4] 파이썬이 없습니다 → 자동으로 설치합니다. (확인창이 뜨면 '예' / 2~5분)
+rem (1) winget 으로 설치
+where winget >nul 2>nul
+if not errorlevel 1 (
+    winget install --id Python.Python.3.12 -e --silent --scope user --accept-source-agreements --accept-package-agreements >> "%LOG%" 2>&1
+    call :FINDPY
+    if defined PYDIR goto PYOK
 )
+rem (2) winget 이 없거나 실패 → python.org 에서 설치 파일을 받아서 조용히 설치
+echo   python.org 에서 설치 파일 받는 중...
+set "PYEXE=%TEMP%\python-3.12.8-amd64.exe"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing 'https://www.python.org/ftp/python/3.12.8/python-3.12.8-amd64.exe' -OutFile '%PYEXE%'" >> "%LOG%" 2>&1
+if exist "%PYEXE%" (
+    echo   설치 중... 창이 안 떠도 정상 - 1~3분
+    "%PYEXE%" /quiet InstallAllUsers=0 PrependPath=1 Include_launcher=1 Include_pip=1 Include_test=0 >> "%LOG%" 2>&1
+    call :FINDPY
+    if defined PYDIR goto PYOK
+)
+rem (3) 그래도 안 되면 직접 설치 안내
+echo python install fail>> "%LOG%"
 echo.
-echo   파이썬 설치가 끝나면 이 창을 닫고 설치.bat 을 한 번 더 실행하세요.
+echo   자동 설치가 안 됩니다. 열리는 페이지에서 Python 을 받아 설치하세요.
+echo   ※ 설치 첫 화면 아래 'Add python.exe to PATH' 를 꼭 체크!
+echo   설치가 끝나면 이 창을 닫고 설치.bat 을 한 번 더 실행하세요.
+start https://www.python.org/downloads/windows/
 pause
+exit /b
+
+:FINDPY
+rem python / py 명령 → 안 되면 흔한 설치 위치를 직접 찾음 (설치 직후 PATH 가 아직 안 바뀌어도 OK)
+set "PYDIR="
+for /f "delims=" %%i in ('python -c "import sys,os;print(os.path.dirname(sys.executable))" 2^>nul') do set "PYDIR=%%i"
+if defined PYDIR if exist "%PYDIR%\python.exe" exit /b
+set "PYDIR="
+for /f "delims=" %%i in ('py -3 -c "import sys,os;print(os.path.dirname(sys.executable))" 2^>nul') do set "PYDIR=%%i"
+if defined PYDIR if exist "%PYDIR%\python.exe" exit /b
+set "PYDIR="
+for %%v in (313 312 311 310) do (
+    if not defined PYDIR if exist "%LocalAppData%\Programs\Python\Python%%v\python.exe" set "PYDIR=%LocalAppData%\Programs\Python\Python%%v"
+    if not defined PYDIR if exist "%ProgramFiles%\Python%%v\python.exe" set "PYDIR=%ProgramFiles%\Python%%v"
+)
 exit /b
 
 :NOGIT
