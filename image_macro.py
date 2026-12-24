@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "222"
+APP_VERSION = "223"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -7075,12 +7075,41 @@ class ImageMacroApp:
             self.ui(show)
         threading.Thread(target=work, daemon=True).start()
 
+    def _move_to_game_monitor(self, log=None):
+        """새 게임 창이 통장 있는 모니터가 아닌 곳(배율이 다를 수 있음)에 있으면 → 크기 상관없이 게임 모니터 왼쪽 위로 옮김"""
+        if not DIST or sys.platform != "win32":
+            return False
+        try:
+            rc = self._new_client_rect()
+            h = getattr(self, "_new_client_hwnd", None)
+            if not rc or not h:
+                return False
+            with mss.mss() as sc:
+                mons = sc.monitors[1:]
+            if len(mons) < 2:
+                return False
+            gm = self._game_monitor(mons)
+            if not gm:
+                return False
+            cx, cy = (rc[0] + rc[2]) / 2, (rc[1] + rc[3]) / 2
+            if gm["left"] <= cx < gm["left"] + gm["width"] and gm["top"] <= cy < gm["top"] + gm["height"]:
+                return False
+            import ctypes
+            ctypes.windll.user32.SetWindowPos(h, 0, int(gm["left"] + 20), int(gm["top"] + 20), 0, 0, 0x0001 | 0x0004)
+            time.sleep(1.0)
+            if log:
+                log("새 게임 창이 다른 모니터에 있음 → 해상도 바꾸기 전에 게임 모니터로 옮김")
+            return True
+        except Exception:
+            return False
+
     def _ensure_1280(self, log=None, force=False):
         """새 게임 창이 1280x720보다 크면 직접 해상도를 바꿈:
         (판이 열려 있으면 바로) ≡ → 게임 해상도 → 1280x720 → 3초 → 저장 → 판 닫힐 때까지 확인"""
         def L(m):
             if log:
                 log(m)
+        self._move_to_game_monitor(log)        # 배율이 다른 모니터에선 ≡ 를 못 찾음 → 먼저 게임 모니터로
         def tpl(n):
             return imread_gray(img_path(n)) if img_exists(n) else None
         T = {k: tpl(n) for k, n in (("menu", "14a_메뉴.png"), ("res", "14b_게임해상도.png"),
@@ -7131,6 +7160,7 @@ class ImageMacroApp:
                             break
                 if not p:
                     L("  → 제목줄 ≡ 를 못 찾음 (다시)")
+                    self._move_to_game_monitor(log)
                     continue
                 self._click(*p, 1)
                 p = wait_find(T["res"])
