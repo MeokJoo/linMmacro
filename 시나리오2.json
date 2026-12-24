@@ -1974,7 +1974,7 @@
       "fallback_times": 2,
       "max_fires": 3,
       "after_rule": "거래창: A 거래",
-      "after_gap": 1.5,
+      "after_gap": 0.8,
       "no_confirm": true
      },
      {
@@ -4037,7 +4037,7 @@
       "fallback_times": 2,
       "max_fires": 2,
       "after_rule": "숫자판: 확인",
-      "after_gap": 0.5,
+      "after_gap": 0.2,
       "no_confirm": true
      },
      {
@@ -4154,7 +4154,7 @@
       "fallback_times": 2,
       "max_fires": 2,
       "after_rule": "받는 창(B): 잠금",
-      "after_gap": 0.8,
+      "after_gap": 0.3,
       "no_confirm": true
      },
      {

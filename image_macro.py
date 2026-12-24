@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "224"
+APP_VERSION = "225"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -723,8 +723,8 @@ def _parse_ts(v):
 
 def acc_done_today(acc_id):
     """오늘(05시 이후) 이미 만들었거나 접속했거나, 오늘 출석 Y면 True"""
-    if test_mode():
-        return False                # 테스트 모드: 오늘 한 계정도 다시 함
+    if test_mode() or DIST:
+        return False                # 테스트 모드 / 배포판: 하루 제한 없음 (05시 기준 안 씀) → 한 계정도 다시 함
     try:
         head, body = acc_table_load()
         b = game_day_start()
@@ -3954,7 +3954,10 @@ class ImageMacroApp:
                         log(f"▶ {_memo_show}  클릭 ({cx}, {cy})")
                         if r.get("finish"):
                             return "finish"
-                        self._wait(after)
+                        # 배포판 거래 단계(수락·다이아·MAX·확인·잠금·거래)는 클릭 뒤 기다림을 짧게
+                        _fast = DIST and str(r.get("memo", "")).startswith(
+                            ("거래창:", "숫자판:", "받는 창(B)", "'개인 거래가", "'게임을 종료"))
+                        self._wait(min(after, 0.15) if _fast else after)
                         return "fired"
                     return None
 
@@ -4860,14 +4863,14 @@ class ImageMacroApp:
                         if _nh and root != _nh:
                             _back = _nh                  # 다른 창(통장) 누른 뒤엔 게임 창을 다시 앞으로 (ESC가 엉뚱한 창에 안 가게)
                         u.SetForegroundWindow(root)
-                        time.sleep(0.25)
+                        time.sleep(0.12)
                         if u.GetForegroundWindow() != root:      # 윈도우가 막으면 → 그 자리를 한 번 더 눌러서 활성화
                             self.ms.position = (x, y)
                             time.sleep(0.05)
                             self.ms.press(mouse.Button.left)
                             time.sleep(0.06)
                             self.ms.release(mouse.Button.left)
-                            time.sleep(0.3)
+                            time.sleep(0.2)
             except Exception:
                 pass
         self.ms.position = (x + 1, y)
@@ -4882,7 +4885,7 @@ class ImageMacroApp:
         if _back:
             try:
                 import ctypes
-                time.sleep(0.15)
+                time.sleep(0.05)
                 ctypes.windll.user32.SetForegroundWindow(_back)
             except Exception:
                 pass
@@ -8625,8 +8628,8 @@ class ImageMacroApp:
                             continue
                         if "로그인 실패" in row[2]:
                             done_today.add(row[1])          # 아이디/비번 틀린 계정은 계속 건너뜀
-                        elif _parse_ts(row[0]) >= day0 and ("완료" in row[2] or "인식 실패" in row[2]):
-                            done_today.add(row[1])          # 오늘 이미 한 계정
+                        elif not DIST and _parse_ts(row[0]) >= day0 and ("완료" in row[2] or "인식 실패" in row[2]):
+                            done_today.add(row[1])          # 오늘 이미 한 계정 (배포판은 하루 제한 없음)
             except Exception:
                 pass
         dropped = acc_drop_listed()                 # 뺄계정.txt에 적은 계정은 빼기
@@ -8896,12 +8899,13 @@ class ImageMacroApp:
                     self._queue_day = _day
                     if not acc_queue:
                         acc_queue = self._load_acc_queue()      # 그 사이 새로 생긴 계정이 있으면 이어서
-                    if not acc_queue and test_mode():
-                        # 테스트 모드: 다 돌았으면 05시 안 기다리고 처음부터 다시
+                    if not acc_queue and (test_mode() or DIST):
+                        # 테스트 모드 / 배포판(하루 제한 없음): 다 돌았으면 05시 안 기다리고 처음부터 다시
                         acc_queue = self._load_acc_queue()
+                        self._s2_skip = {}
                         try:
                             with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
-                                f.write(time.strftime("%H:%M:%S ") + "🧪 테스트 모드: 계정 다 돌음 → 처음부터 다시 (05시 안 기다림)\n")
+                                f.write(time.strftime("%H:%M:%S ") + "🔁 계정 다 돌음 → 처음부터 다시 (05시 기다림 없음)\n")
                         except Exception:
                             pass
                         if not acc_queue:
