@@ -24,35 +24,39 @@ if not defined PYDIR goto NOPY
 echo [1/4] 파이썬 OK (%PYDIR%)
 echo python OK %PYDIR%>> "%LOG%"
 
-rem --- 2) 깃 ---
-set "HASGIT=1"
-where git >nul 2>nul
-if errorlevel 1 set "HASGIT=0"
-if "%HASGIT%"=="0" if exist "%APPDIR%image_macro.py" (
-    echo [2/4] git 없음 - 압축으로 받은 폴더라 git 없이 진행 ^(업데이트는 압축으로 자동^)
-    echo no git - zip mode>> "%LOG%"
-    goto PKG
-)
-if "%HASGIT%"=="0" goto NOGIT
-echo [2/4] git OK
-echo git OK>> "%LOG%"
+rem --- 2) 깃 (자동 업데이트용 · 없으면 자동 설치) ---
+call :FINDGIT
+if not defined GITEXE goto NOGIT
+:GITOK
+for %%d in ("%GITEXE%") do set "PATH=%%~dpd;%PATH%"
+echo [2/4] git OK (%GITEXE%)
+echo git OK %GITEXE%>> "%LOG%"
 
 rem --- 3) 매크로 받기 / 업데이트 연결 ---
 if exist "%APPDIR%image_macro.py" goto HAVEAPP
 echo [3/4] 매크로 받는 중...
-git clone -q https://github.com/MeokJoo/linMmacro "%APPDIR%" >> "%LOG%" 2>&1
+"%GITEXE%" clone -q https://github.com/MeokJoo/linMmacro.git "%APPDIR%" >> "%LOG%" 2>&1
 if errorlevel 1 goto CLONEFAIL
 goto PKG
 :HAVEAPP
 echo [3/4] 매크로 파일 있음 → 자동 업데이트 연결
 pushd "%APPDIR%"
 if not exist ".git" (
-    git init -q >> "%LOG%" 2>&1
-    git remote add origin https://github.com/MeokJoo/linMmacro >> "%LOG%" 2>&1
+    "%GITEXE%" init -q >> "%LOG%" 2>&1
+    "%GITEXE%" remote add origin https://github.com/MeokJoo/linMmacro.git >> "%LOG%" 2>&1
 )
-git fetch -q origin main >> "%LOG%" 2>&1
-git reset -q --hard origin/main >> "%LOG%" 2>&1
+"%GITEXE%" -c safe.directory=* fetch -q origin main >> "%LOG%" 2>&1
+"%GITEXE%" -c safe.directory=* reset -q --hard origin/main >> "%LOG%" 2>&1
+"%GITEXE%" -c safe.directory=* branch -q -u origin/main >> "%LOG%" 2>&1
 popd
+goto PKG
+
+:NOGITZIP
+rem git 설치가 끝내 안 됨 → 압축으로 받은 폴더면 git 없이 진행 (업데이트는 압축으로 자동)
+if not exist "%APPDIR%image_macro.py" goto NOGITFAIL
+echo [2/4] git 설치 안 됨 - git 없이 진행 ^(업데이트는 압축으로 자동^)
+echo no git - zip mode>> "%LOG%"
+goto PKG
 
 :PKG
 rem --- 4) 필요한 패키지 ---
@@ -119,15 +123,43 @@ exit /b
 
 :NOGIT
 echo no git>> "%LOG%"
-echo [2/4] git 이 없습니다 → 설치를 시작합니다. (확인창이 뜨면 '예')
-winget install --id Git.Git -e --silent --accept-source-agreements --accept-package-agreements >> "%LOG%" 2>&1
-if errorlevel 1 (
-    echo   자동 설치가 안 됩니다. 열리는 페이지에서 Git 을 받아 설치하세요. ^(설치 중 질문은 전부 Next^)
-    start https://git-scm.com/download/win
+echo [2/4] git 이 없습니다 → 자동으로 설치합니다. (확인창이 뜨면 '예' / 1~3분)
+rem (1) winget 으로 설치
+where winget >nul 2>nul
+if not errorlevel 1 (
+    winget install --id Git.Git -e --silent --accept-source-agreements --accept-package-agreements >> "%LOG%" 2>&1
+    call :FINDGIT
+    if defined GITEXE goto GITOK
 )
+rem (2) winget 이 없거나 실패 → 깃 설치 파일을 받아서 조용히 설치
+echo   git 설치 파일 받는 중...
+set "GITSETUP=%TEMP%\Git-2.47.1-64-bit.exe"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing 'https://github.com/git-for-windows/git/releases/download/v2.47.1.windows.1/Git-2.47.1-64-bit.exe' -OutFile '%GITSETUP%'" >> "%LOG%" 2>&1
+if exist "%GITSETUP%" (
+    echo   설치 중... 창이 안 떠도 정상 - 1~3분
+    "%GITSETUP%" /VERYSILENT /NORESTART /NOCANCEL /SP- /SUPPRESSMSGBOXES >> "%LOG%" 2>&1
+    call :FINDGIT
+    if defined GITEXE goto GITOK
+)
+echo git install fail>> "%LOG%"
+goto NOGITZIP
+
+:NOGITFAIL
 echo.
-echo   git 설치가 끝나면 이 창을 닫고 설치.bat 을 한 번 더 실행하세요.
+echo   git 자동 설치가 안 됩니다. 열리는 페이지에서 Git 을 받아 설치하세요. ^(설치 중 질문은 전부 Next^)
+echo   설치가 끝나면 이 창을 닫고 설치.bat 을 한 번 더 실행하세요.
+start https://git-scm.com/download/win
 pause
+exit /b
+
+:FINDGIT
+rem git 명령 → 안 되면 흔한 설치 위치를 직접 찾음 (설치 직후 PATH 가 아직 안 바뀌어도 OK)
+set "GITEXE="
+for /f "delims=" %%i in ('where git 2^>nul') do if not defined GITEXE set "GITEXE=%%i"
+if defined GITEXE exit /b
+if exist "%ProgramFiles%\Git\cmd\git.exe" set "GITEXE=%ProgramFiles%\Git\cmd\git.exe"
+if not defined GITEXE if exist "%LocalAppData%\Programs\Git\cmd\git.exe" set "GITEXE=%LocalAppData%\Programs\Git\cmd\git.exe"
+if not defined GITEXE if exist "%ProgramFiles(x86)%\Git\cmd\git.exe" set "GITEXE=%ProgramFiles(x86)%\Git\cmd\git.exe"
 exit /b
 
 :CLONEFAIL
