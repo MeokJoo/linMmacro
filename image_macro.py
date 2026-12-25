@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "233"
+APP_VERSION = "234"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -914,6 +914,32 @@ def dist_name_steps(steps):
             rule(r)
         fix(st)
     return steps
+
+
+def _name_has_tail(raw, cx, cy, w, h):
+    """찾은 통장 이름(가운데 cx,cy · 크기 w,h) 바로 오른쪽에 같은 색 글자가 더 붙어 있는지
+    (통장 '덕후' 그림이 부캐 '덕후48'의 앞부분에도 맞음 → 뒤에 숫자·글자가 붙어 있으면 다른 캐릭터)
+    · 이름 칸에서 가장 밝은 글자 색을 재고, 오른쪽 숫자 2개 폭에 그 색이 이름만큼 있으면 '뒤에 더 있음'"""
+    try:
+        bgr = np.ascontiguousarray(raw[:, :, :3]).astype(np.int16)
+        H, W = bgr.shape[:2]
+        x0, x1 = int(cx - w / 2), int(cx + w / 2)
+        y0, y1 = int(cy - h / 2), int(cy + h / 2)
+        tx0, tx1 = x1 + 1, min(W, x1 + 1 + max(8, int(h * 1.1)))
+        if y0 < 0 or y1 > H or x0 < 0 or tx1 - tx0 < 4:
+            return False
+        nm = bgr[y0:y1, x0:x1]
+        g = nm.sum(axis=2)
+        txt = nm[g >= np.percentile(g, 80)]
+        if len(txt) < 6:
+            return False
+        col = np.median(txt, axis=0)                       # 이름 글자 색
+        fn = float((np.abs(nm - col).max(axis=2) < 32).mean())
+        mt = np.abs(bgr[y0:y1, tx0:tx1] - col).max(axis=2) < 32
+        cols = int((mt.sum(axis=0) >= 2).sum())
+        return float(mt.mean()) >= fn * 0.5 and cols >= 3
+    except Exception:
+        return False
 
 
 def _blue_text_mask(bgr):
@@ -6352,6 +6378,34 @@ class ImageMacroApp:
 
     @staticmethod
     def _match(sp, tpl, frame):
+        """통장 이름 그림이면: 찾은 이름 바로 오른쪽에 글자가 더 붙어 있으면(예: 통장 '덕후' ↔ 부캐 '덕후48') 그건 다른 캐릭터
+        → 그 자리를 지우고 다시 찾음 (최대 5번). 그 밖의 그림은 그대로"""
+        if not (DIST and str(sp.get("image", "")) in RECV_NAME_IMGS) or sp.get("win") == "B" \
+                or len(frame) < 4 or "raw" not in frame[3]:
+            return ImageMacroApp._match_raw(sp, tpl, frame)
+        h, w = tpl.shape[:2]
+        fr = frame
+        for _try in range(5):
+            p = ImageMacroApp._match_raw(sp, tpl, fr)
+            if p is None:
+                return None
+            if not _name_has_tail(frame[3]["raw"], p[0] - frame[1], p[1] - frame[2], w, h):
+                return p
+            # 이 자리는 이름이 더 긴 캐릭터 → 지우고 다시
+            gx, gy = p[0] - frame[1], p[1] - frame[2]
+            x0, y0, x1, y1 = max(0, gx - w // 2 - 2), max(0, gy - h // 2 - 2), gx + w - w // 2 + 2, gy + h - h // 2 + 2
+            ex = dict(fr[3])
+            for k_ in ("bluemask", "deepmask", "bgr"):
+                if k_ in ex and ex[k_] is not None:
+                    ex[k_] = ex[k_].copy()
+                    ex[k_][y0:y1, x0:x1] = 0
+            g2 = fr[0].copy()
+            g2[y0:y1, x0:x1] = 0
+            fr = (g2, fr[1], fr[2], ex) + tuple(fr[4:])
+        return None
+
+    @staticmethod
+    def _match_raw(sp, tpl, frame):
         """한 번 찍은 화면(frame)에서 찾기. 찾으면 (x, y) = 이미지 중심, 못 찾으면 None"""
         if sp.get("win") == "B" and len(frame) > 3 and frame[3].get("getB"):
             # 두 번째 창(받는 캐릭터): 게임 창(A) 바깥 화면에서 찾기
