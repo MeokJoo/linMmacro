@@ -5102,10 +5102,14 @@
       "fallback_use_walk": false,
       "fallback_times": 2,
       "max_fires": 2,
-      "after_rule": "거래창: Choice 상자 ① 더블클릭 (숫자판 MAX·확인)",
-      "after_gap": 1.2,
+      "after_rule": "숫자판: MAX",
+      "after_gap": 3.0,
       "before_rule": "거래창: 다이아 계산기",
-      "no_confirm": true
+      "no_confirm": true,
+      "after_order": [
+       "거래창: Choice 상자 ① 더블클릭 (숫자판 MAX·확인)",
+       "숫자판: MAX"
+      ]
      },
      {
       "scroll": 0,
