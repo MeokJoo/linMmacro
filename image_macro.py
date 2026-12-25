@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "243"
+APP_VERSION = "244"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -4029,6 +4029,18 @@ class ImageMacroApp:
                                 _px = self._find_close_x()
                                 if _px:
                                     cx, cy = _px
+                            if sys.platform == "win32" and _tg.get("image") == "규_기준_타이틀.png" \
+                                    and int(_tg.get("offset_x", 0)) >= (480 if SMALL else 700):
+                                # 이번 계정 창이 이미 닫혔으면 → 끄기 X 누를 필요 없음, 이 계정 끝 (통장 창 X로 가지 않게)
+                                _nh0 = getattr(self, "_new_client_hwnd", None) or getattr(self, "_client_hwnd", None)
+                                try:
+                                    import ctypes
+                                    _alive = bool(_nh0) and bool(ctypes.windll.user32.IsWindow(_nh0))
+                                except Exception:
+                                    _alive = True
+                                if _nh0 and not _alive:
+                                    log("이번 계정 게임 창이 이미 닫힘 → 끄기 X 안 누르고 이 계정 끝 (통장 창은 안 건드림)")
+                                    return "finish"
                             if sys.platform == "win32" and _tg.get("image") == "규_기준_타이틀.png" \
                                     and int(_tg.get("offset_x", 0)) >= (480 if SMALL else 700) and \
                                     not self._x_on_my_window(cx, cy):
