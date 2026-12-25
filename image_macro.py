@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "237"
+APP_VERSION = "238"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -919,7 +919,45 @@ def dist_name_steps(steps):
         for r in st.get("rules", []) or []:
             rule(r)
         fix(st)
+        _dist_search_rules(st)
     return steps
+
+
+def _dist_search_rules(st):
+    """배포판 통장 찾기: 땅에 있는 캐릭터를 누르지 않음 (근처 NPC가 눌리고, 두 번 누르면 공격해서 꼬임)
+    → 왼쪽 '주변 탐색' 버튼 → '선택 대상' 목록에 주변 캐릭터들이 뜸 → 그중 통장 이름을 누름(1번으로 올라옴) → 거래"""
+    import copy as _cp
+    rules = (st.get("always") or {}).get("rules")
+    if st.get("type") != "smart" or not rules or not img_exists("마_주변탐색.png"):
+        return
+    lst = next((r for r in rules if str(r.get("memo", "")).startswith("선택 대상 목록의 ewfw")), None)
+    if lst is None:
+        return
+    # 땅 위 캐릭터 누르기·찾으며 걷기 규칙은 뺌
+    rules[:] = [r for r in rules if not (str(r.get("memo", "")).startswith("ewfw 캐릭터 클릭")
+                                         or "빙글빙글" in str(r.get("memo", "")) or "쪽으로 걷기" in str(r.get("memo", "")))]
+    # 목록 어느 줄에 있어도 통장 이름을 누름 (누르면 1번으로 올라오고 거래 메뉴가 뜸)
+    lst["when"]["area"] = [0, 130, 260, 470]
+    lst["cooldown"] = 3
+    if any(r.get("memo", "").startswith("통장 찾기: 왼쪽 '주변 탐색'") for r in rules):
+        return
+    def sp(img, thr=0.85, area=None):
+        d = {"image": img, "threshold": thr, "pos": None, "radius": 0, "offset_x": 0, "offset_y": 0}
+        if area:
+            d["area"] = area
+        return d
+    srch = _cp.deepcopy(lst)
+    srch.update({
+        "memo": "통장 찾기: 왼쪽 '주변 탐색' 버튼 → 선택 대상에 주변 캐릭터 목록",
+        "when": dict(sp("마_주변탐색.png", 0.72, [0, 250, 90, 480]),
+                     scales=[0.75, 0.8, 0.85, 0.9, 0.95, 1.0, 1.05]),
+        "target": None, "clicks": 1, "cooldown": 6, "max_fires": 6, "no_confirm": True,
+        "unless": [sp("마_ewfw목록.png", 0.85, [0, 130, 260, 470]), sp("마_개인거래.png"), sp("마_숫자판MAX.png"),
+                   sp("규_대화끝내기.png"), sp("지_지도.png"), sp("마_인벤.png", 0.85, [552, 344, 633, 419]),
+                   sp("마_거래링.png"), sp("s2_거래글자.png", 0.75), sp("s2_거래글자2.png", 0.75),
+                   sp("마_ewfw선택됨.png", 0.8)],
+    })
+    rules.insert(rules.index(lst), srch)
 
 
 def _name_has_tail(raw, cx, cy, w, h):
