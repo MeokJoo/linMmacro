@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "234"
+APP_VERSION = "235"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -96,6 +96,7 @@ def lap_transform_steps(steps, geom=True):
     if DIST:
         # 배포판: 통장 이름 그림은 친구가 찍은 것(내그림) → Pp 전용 설정은 빼고 위쪽 이름칸은 ⑤ 그림으로
         recv = dict(recv)
+        recv["click"] = {k_: list(v_) for k_, v_ in DIST_RECV_CLICK.items()}   # 이름 바로 밑
         recv["name"] = ""
         recv["also_img"] = "마_ewfw선택됨.png"
 
@@ -879,14 +880,15 @@ def dist_drop_steps(steps):
     return steps
 
 
+DIST_RECV_CLICK = {"main": (0, 22), "fb": (0, 32)}     # 배포판 통장 클릭: 이름 가운데에서 아래로 (머리·어깨)
+
+
 def dist_name_steps(steps):
     """배포판: 통장 이름이 진한 파란 글자면 → 배경 빼고 글자 색만으로 찾기 (뒤 배경이 바뀌어도 찾음)"""
     if not DIST:
         return steps
     deep = {n for n in RECV_NAME_IMGS if _is_deep_blue_name(n)}
     white = {n for n in RECV_NAME_IMGS if n not in deep and _is_white_name(n)}
-    if not deep and not white:
-        return steps
     import copy as _cp
     steps = _cp.deepcopy(steps)
 
@@ -901,6 +903,10 @@ def dist_name_steps(steps):
             sp["threshold"] = 0.75
 
     def rule(r):
+        _t = r.get("target")
+        if str(r.get("memo", "")).startswith("ewfw 캐릭터 클릭") and isinstance(_t, dict):
+            # 통장 캐릭터: 이름 바로 밑(머리·어깨)을 누름 — 더 아래(발밑)를 누르면 땅이 눌려서 그쪽으로 걸어감
+            _t["offset_x"], _t["offset_y"] = DIST_RECV_CLICK["fb" if "몸 위쪽" in r["memo"] else "main"]
         for kk in ("when", "target", "also", "pause_need", "need"):
             fix(r.get(kk))
         for kk in ("unless", "pause_if"):
