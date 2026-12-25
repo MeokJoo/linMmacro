@@ -201,7 +201,7 @@
   },
   {
    "type": "sleep",
-   "seconds": 6.0,
+   "seconds": 2.0,
    "memo": "입장 후 화면 뜰 때까지"
   },
   {
@@ -574,7 +574,7 @@
       "no_confirm": true
      },
      {
-      "scroll": 10,
+      "scroll": -3,
       "unless": [
        {
         "image": "마_다이아.png",
@@ -633,8 +633,8 @@
       "fallback_at": null,
       "fallback_use_walk": false,
       "fallback_times": 2,
-      "max_fires": 2,
-      "memo": "소지품: 다이아 안 보이면 → 맨 위로 스크롤",
+      "max_fires": 8,
+      "memo": "소지품: 다이아 안 보이면 → 아래로 조금 스크롤 (보이면 더블클릭)",
       "when": {
        "image": "마_인벤.png",
        "threshold": 0.85,
@@ -663,9 +663,9 @@
         419
        ]
       },
-      "cooldown": 3,
+      "cooldown": 1.3,
       "after_rule": "소지품: 우편함 뒤 → 소지품 열기 (30000 다이아 찾기)",
-      "after_gap": 1.5,
+      "after_gap": 1.0,
       "before_rule": "소지품: 다이아 끝 → 소지품 닫기"
      },
      {
@@ -759,8 +759,8 @@
        ]
       },
       "cooldown": 2.0,
-      "after_rule": "소지품: 우편함 뒤 → 소지품 열기 (30000 다이아 찾기)",
-      "after_gap": 4.0,
+      "after_rule": "소지품: 다이아 안 보이면 → 아래로 조금 스크롤 (보이면 더블클릭)",
+      "after_gap": 2.5,
       "before_rule": "소지품: 다이아 끝 → 소지품 닫기"
      },
      {
@@ -2695,6 +2695,74 @@
       "max_fires": 0,
       "after_rule": "숫자판: MAX",
       "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "memo": "상자 숫자판: MAX 뒤 확인 (상자 ①, 확인이 안 눌렸으면)",
+      "when": {
+       "image": "마_숫자판MAX.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -19,
+       "offset_y": 164
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2.0,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 1,
+      "after_rule": "숫자판: MAX",
+      "no_confirm": true,
+      "after_gap": 1.6,
+      "after_order": [
+       "거래창: Choice 상자 ① 더블클릭 (숫자판 MAX·확인)",
+       "숫자판: MAX"
+      ],
+      "before_rule": "거래창: 다이아 계산기"
+     },
+     {
+      "scroll": 0,
+      "memo": "상자 숫자판: MAX 뒤 확인 (상자 ②, 확인이 안 눌렸으면)",
+      "when": {
+       "image": "마_숫자판MAX.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": -19,
+       "offset_y": 164
+      },
+      "target": null,
+      "unless": [],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "cooldown": 2.0,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 1,
+      "after_rule": "숫자판: MAX",
+      "no_confirm": true,
+      "after_gap": 1.6,
+      "after_order": [
+       "거래창: Choice 상자 ② 더블클릭 (숫자판 MAX·확인)",
+       "숫자판: MAX"
+      ],
+      "before_rule": "거래창: 다이아 계산기"
      },
      {
       "scroll": 0,
@@ -4820,7 +4888,7 @@
       "fallback_times": 2,
       "max_fires": 2,
       "after_rule": "숫자판: 확인",
-      "after_gap": 0.2,
+      "after_gap": 0.1,
       "no_confirm": true,
       "after_order": [
        "거래창: 다이아 계산기",
@@ -4949,7 +5017,7 @@
       "fallback_times": 2,
       "max_fires": 2,
       "after_rule": "받는 창(B): 잠금",
-      "after_gap": 0.3,
+      "after_gap": 0.15,
       "no_confirm": true
      },
      {
@@ -4988,7 +5056,7 @@
       "max_fires": 2,
       "after_rule": "거래창: A 거래",
       "shared_cd": true,
-      "after_gap": 0.3,
+      "after_gap": 0.15,
       "no_confirm": true
      },
      {
@@ -5038,7 +5106,7 @@
       "max_fires": 2,
       "after_rule": "거래창: A 거래",
       "shared_cd": true,
-      "after_gap": 0.3,
+      "after_gap": 0.15,
       "no_confirm": true
      },
      {

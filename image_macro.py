@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "235"
+APP_VERSION = "236"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -4034,8 +4034,8 @@ class ImageMacroApp:
                             return "finish"
                         # 배포판 거래 단계(수락·다이아·MAX·확인·잠금·거래)는 클릭 뒤 기다림을 짧게
                         _fast = DIST and str(r.get("memo", "")).startswith(
-                            ("거래창:", "숫자판:", "받는 창(B)", "'개인 거래가", "'게임을 종료"))
-                        self._wait(min(after, 0.15) if _fast else after)
+                            ("거래창:", "숫자판:", "상자 숫자판:", "받는 창(B)", "'개인 거래가", "'게임을 종료"))
+                        self._wait(min(after, 0.08) if _fast else after)
                         return "fired"
                     return None
 
