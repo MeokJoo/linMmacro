@@ -5302,7 +5302,7 @@
       "after_rule": "받는 창(B): 거래 신청 → 수락",
       "no_confirm": false,
       "before_rule": "거래창: 상자 숫자판이 0 (못 올리는 상자) → 취소 · 상자는 건너뜀",
-      "click_gap": 0.3,
+      "click_gap": 0.05,
       "pre_delay": 0.4
      },
      {
@@ -5356,7 +5356,7 @@
       "no_confirm": false,
       "before_rule": "거래창: 상자 숫자판이 0 (못 올리는 상자) → 취소 · 상자는 건너뜀",
       "after_gap": 1.5,
-      "click_gap": 0.3,
+      "click_gap": 0.05,
       "pre_delay": 0.4
      },
      {
