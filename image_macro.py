@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "232"
+APP_VERSION = "233"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -106,6 +106,19 @@ def lap_transform_steps(steps, geom=True):
             # 노트북 다이아 받는 캐릭터(이름이 흰 글자) → 색 글자 비교 끄고 그 캐릭터 이름 그림으로
             sp["blue_text"] = False
             sp["threshold"] = float(recv.get("threshold", 0.75))
+        if sp.get("image") in ("마_다이아.png", "마_다이아선택.png", "마_사용.png", "마_인벤.png"):
+            # 소지품 30000 다이아 사용: 소지품 창은 1배일 수도 1.25배일 수도 → 두 크기 다, 찾는 범위 넉넉히
+            sp["scales"] = [1.0, 0.97, 1.03, K, K * 0.97, K * 1.03]
+            if sp.get("area"):
+                a0, b0, a1, b1 = sp["area"]
+                sp["area"] = [max(0, a0 - 140), max(66, b0 - 60), a1 + 120, b1 + 80]
+            return
+        if str(sp.get("image", "")).startswith("마_Choice"):
+            # 거래창 소지품의 상자는 글자 배율과 상관없이 크기가 다를 수 있음 → 범위 없이 1배·1.25배 둘 다
+            sp["area"] = None
+            sp["scales"] = [1.0, K, K * 0.97, K * 1.03, 0.97, 1.03]
+            sp["threshold"] = min(float(sp.get("threshold", 0.9)), 0.86)
+            return
         e = imgs.get(sp.get("image", ""))
         if not geom:
             return          # 보통 글자(PC형) 640: 자리·범위는 PC 그대로
@@ -6236,7 +6249,10 @@ class ImageMacroApp:
                                     _gx, _gy = _pt.x, _pt.y
                             except Exception:
                                 pass
-                        self._click(int(_gx + 4), int(_gy + 4), 1)
+                        # 왼쪽 위 초상화(레벨 숫자 있는 동그라미) 한가운데 → 애니메이션 꺼지고 캐릭터는 안 움직임
+                        # (맨 구석(+4,+4)은 안 먹는 PC가 있음)
+                        _kw = max(0.6, min(2.5, (rc[2] - rc[0]) / 878.0))
+                        self._click(int(_gx + 24 * _kw), int(_gy + 28 * _kw), 1)
                 else:
                     # 내 캐릭터 위(게임 화면 한가운데)를 누름 → 애니메이션은 넘어가고 캐릭터는 안 움직임
                     self._click(int(rc[0] + char_center()[0]), int(rc[1] + char_center()[1]), 1)
