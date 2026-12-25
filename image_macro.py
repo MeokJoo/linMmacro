@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "245"
+APP_VERSION = "246"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -3997,6 +3997,20 @@ class ImageMacroApp:
                             pend.pop(rid, None)
                         if r.get("noclick"):
                             cx = cy = None
+                        if DIST and cx is not None and str(r.get("memo", "")).startswith("'게임을 종료하시겠습니까?'") \
+                                and sys.platform == "win32":
+                            # 이 종료창이 이번 계정 창 것이 아니면(통장 창) → 확인 말고 취소
+                            _me = getattr(self, "_new_client_hwnd", None) or getattr(self, "_client_hwnd", None)
+                            try:
+                                _alive = bool(_me) and bool(ctypes.windll.user32.IsWindow(_me))
+                            except Exception:
+                                _alive = True
+                            if not _alive or (self._root_at(cx, cy) not in (None, _me)):
+                                self._fix_recv_exit_dialog(log)
+                                if not _alive:
+                                    return "finish"
+                                used[rid] = time.perf_counter()
+                                continue
                         if r.get("pre_delay") and cx is not None:
                             self._wait(float(r["pre_delay"]))      # 화면이 안정될 때까지 잠깐 기다렸다가 누름
                         if cx is not None and r.get("drag"):
@@ -5354,6 +5368,24 @@ class ImageMacroApp:
         (통장 창에 ESC가 가면 '게임 종료?' 창이 떠서 통장이 꺼질 뻔함)"""
         if sys.platform != "win32":
             return True
+        if DIST:
+            # 배포판: ESC 같은 키는 '이번 계정 창'이 맨 앞일 때만 보냄
+            # (이번 창이 이미 꺼졌거나 통장 창이 앞이면 → 통장에 ESC가 가서 '게임을 종료하시겠습니까?'가 뜸)
+            try:
+                u = ctypes.windll.user32
+                me = getattr(self, "_new_client_hwnd", None) or getattr(self, "_client_hwnd", None)
+                if not me or not u.IsWindow(me) or self._is_receiver_hwnd(me):
+                    return False
+                if u.GetAncestor(u.GetForegroundWindow(), 2) == me:
+                    return True
+                u.ShowWindow(me, 9)
+                u.SetForegroundWindow(me)
+                time.sleep(0.25)
+                if u.GetAncestor(u.GetForegroundWindow(), 2) == me:
+                    return True
+                return False
+            except Exception:
+                return False
         try:
             u = ctypes.windll.user32
             fg = u.GetAncestor(u.GetForegroundWindow(), 2)
@@ -5562,6 +5594,50 @@ class ImageMacroApp:
             return True
         except Exception:
             return True
+
+    def _fix_recv_exit_dialog(self, log=None):
+        """통장(다른 리니지M) 창에 '게임을 종료하시겠습니까?'가 떠 있으면 → [취소] (통장이 꺼지지 않게)"""
+        if not DIST or sys.platform != "win32" or not img_exists("마_게임종료문구.png"):
+            return False
+        try:
+            u = ctypes.windll.user32
+            me = getattr(self, "_new_client_hwnd", None) or getattr(self, "_client_hwnd", None)
+            me_alive = bool(me) and bool(u.IsWindow(me))
+            t = imread_gray(img_path("마_게임종료문구.png"))
+            with mss.mss() as sc:
+                mon = sc.monitors[0]
+                g = cv2.cvtColor(np.array(sc.grab(mon)), cv2.COLOR_BGRA2GRAY)
+            done = False
+            for k in (1.0, 1.25, 0.8, 1.1, 1.5):
+                tt = t if k == 1.0 else cv2.resize(t, None, fx=k, fy=k)
+                if tt.shape[0] >= g.shape[0] or tt.shape[1] >= g.shape[1]:
+                    continue
+                r = cv2.matchTemplate(g, tt, cv2.TM_CCOEFF_NORMED)
+                for _ in range(3):
+                    _, v, _, lc = cv2.minMaxLoc(r)
+                    if v < 0.85:
+                        break
+                    x = mon["left"] + lc[0] + tt.shape[1] // 2
+                    y = mon["top"] + lc[1] + tt.shape[0] // 2
+                    r[max(0, lc[1] - 20):lc[1] + 20, max(0, lc[0] - 40):lc[0] + 40] = -1
+                    root = self._root_at(x, y)
+                    if me_alive and root == me:
+                        continue                  # 이번 계정 창의 종료창 → 그건 원래대로(확인)
+                    self._click(int(x - 90 * k), int(y + 80 * k), 1)     # [취소]
+                    done = True
+                    msg = "🛡 통장 창에 '게임을 종료하시겠습니까?' → [취소] 누름 (통장 안 꺼지게)"
+                    (log or (lambda m: None))(msg)
+                    try:
+                        with open(os.path.join(BASE_DIR, "실행기록.txt"), "a", encoding="utf-8") as f:
+                            f.write(time.strftime("%H:%M:%S ") + msg + "\n")
+                    except Exception:
+                        pass
+                    time.sleep(0.6)
+                if done:
+                    break
+            return done
+        except Exception:
+            return False
 
     def _root_at(self, x, y):
         try:
@@ -9314,6 +9390,13 @@ class ImageMacroApp:
                         result = f"{i + 1}단계 후 정지"
                         break
                     i += 1
+                if DIST:
+                    # 계정 하나 끝: 통장 창에 '게임을 종료하시겠습니까?'가 떠 있으면 → 취소 (ESC·X가 통장에 갔을 때)
+                    try:
+                        time.sleep(0.8)
+                        self._fix_recv_exit_dialog()
+                    except Exception:
+                        pass
                 if result == "완료":
                     fail_streak = 0
                 if result == "완료" and cfg.get("acc_source") != "csv":
