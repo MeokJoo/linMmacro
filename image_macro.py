@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "246"
+APP_VERSION = "247"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -4000,12 +4000,8 @@ class ImageMacroApp:
                         if DIST and cx is not None and str(r.get("memo", "")).startswith("'게임을 종료하시겠습니까?'") \
                                 and sys.platform == "win32":
                             # 이 종료창이 이번 계정 창 것이 아니면(통장 창) → 확인 말고 취소
-                            _me = getattr(self, "_new_client_hwnd", None) or getattr(self, "_client_hwnd", None)
-                            try:
-                                _alive = bool(_me) and bool(ctypes.windll.user32.IsWindow(_me))
-                            except Exception:
-                                _alive = True
-                            if not _alive or (self._root_at(cx, cy) not in (None, _me)):
+                            _alive = bool(self._my_root())
+                            if not _alive or not self._on_my_window(cx, cy):
                                 self._fix_recv_exit_dialog(log)
                                 if not _alive:
                                     return "finish"
@@ -5373,19 +5369,28 @@ class ImageMacroApp:
             # (이번 창이 이미 꺼졌거나 통장 창이 앞이면 → 통장에 ESC가 가서 '게임을 종료하시겠습니까?'가 뜸)
             try:
                 u = ctypes.windll.user32
-                me = getattr(self, "_new_client_hwnd", None) or getattr(self, "_client_hwnd", None)
-                if not me or not u.IsWindow(me) or self._is_receiver_hwnd(me):
-                    return False
-                if u.GetAncestor(u.GetForegroundWindow(), 2) == me:
+                u.GetAncestor.restype = ctypes.c_void_p
+                u.GetForegroundWindow.restype = ctypes.c_void_p
+                me = self._my_root()
+                if not me or self._is_receiver_hwnd(me):
+                    return False                  # 이번 계정 창이 없음(이미 꺼짐) → 키 안 보냄
+                fg = u.GetAncestor(u.GetForegroundWindow(), 2)
+                if fg and int(fg) == int(me):
                     return True
-                u.ShowWindow(me, 9)
-                u.SetForegroundWindow(me)
+                u.ShowWindow(ctypes.c_void_p(me), 9)
+                u.SetForegroundWindow(ctypes.c_void_p(me))
                 time.sleep(0.25)
-                if u.GetAncestor(u.GetForegroundWindow(), 2) == me:
+                fg = u.GetAncestor(u.GetForegroundWindow(), 2)
+                if fg and int(fg) == int(me):
                     return True
-                return False
+                # 앞으로 못 올림: 맨 앞 창이 리니지M 창(통장 등)이면 안 보냄, 아니면(매크로 창 등) 보냄
+                n = u.GetWindowTextLengthW(ctypes.c_void_p(fg)) if fg else 0
+                b_ = ctypes.create_unicode_buffer(n + 1)
+                if fg:
+                    u.GetWindowTextW(ctypes.c_void_p(fg), b_, n + 1)
+                return not b_.value.startswith("리니지M")
             except Exception:
-                return False
+                return True
         try:
             u = ctypes.windll.user32
             fg = u.GetAncestor(u.GetForegroundWindow(), 2)
@@ -5595,14 +5600,40 @@ class ImageMacroApp:
         except Exception:
             return True
 
+    def _my_root(self):
+        """이번 계정 게임 창의 맨 위(최상위) 창 핸들 — 살아 있지 않으면 None"""
+        try:
+            u = ctypes.windll.user32
+            me = getattr(self, "_new_client_hwnd", None) or getattr(self, "_client_hwnd", None)
+            if not me or not u.IsWindow(me):
+                return None
+            u.GetAncestor.restype = ctypes.c_void_p
+            return u.GetAncestor(me, 2) or me
+        except Exception:
+            return None
+
+    def _on_my_window(self, x, y):
+        """그 자리가 이번 계정 게임 창 위인지 (창 핸들 또는 창 영역으로 확인)"""
+        mr = self._my_root()
+        if not mr:
+            return False
+        try:
+            rt = self._root_at(x, y)
+            if rt and int(rt) == int(mr):
+                return True
+            nrc = self._new_client_rect()
+            return bool(nrc) and nrc[0] - 4 <= x <= nrc[2] + 4 and nrc[1] - 4 <= y <= nrc[3] + 4 \
+                and not self._is_receiver_hwnd(rt)
+        except Exception:
+            return True
+
     def _fix_recv_exit_dialog(self, log=None):
         """통장(다른 리니지M) 창에 '게임을 종료하시겠습니까?'가 떠 있으면 → [취소] (통장이 꺼지지 않게)"""
         if not DIST or sys.platform != "win32" or not img_exists("마_게임종료문구.png"):
             return False
         try:
             u = ctypes.windll.user32
-            me = getattr(self, "_new_client_hwnd", None) or getattr(self, "_client_hwnd", None)
-            me_alive = bool(me) and bool(u.IsWindow(me))
+            me_alive = bool(self._my_root())
             t = imread_gray(img_path("마_게임종료문구.png"))
             with mss.mss() as sc:
                 mon = sc.monitors[0]
@@ -5620,8 +5651,7 @@ class ImageMacroApp:
                     x = mon["left"] + lc[0] + tt.shape[1] // 2
                     y = mon["top"] + lc[1] + tt.shape[0] // 2
                     r[max(0, lc[1] - 20):lc[1] + 20, max(0, lc[0] - 40):lc[0] + 40] = -1
-                    root = self._root_at(x, y)
-                    if me_alive and root == me:
+                    if me_alive and self._on_my_window(x, y):
                         continue                  # 이번 계정 창의 종료창 → 그건 원래대로(확인)
                     self._click(int(x - 90 * k), int(y + 80 * k), 1)     # [취소]
                     done = True
