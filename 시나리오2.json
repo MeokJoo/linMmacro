@@ -1465,6 +1465,46 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_Choice상자1.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_Choice상자2.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_A잠금.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_A거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -1480,7 +1520,21 @@
       "max_fires": 0,
       "after_rule": "",
       "before_rule": "",
-      "finish": false
+      "finish": false,
+      "quiet_after": [
+       [
+        "받는 창(B): 거래 신청 → 수락",
+        60
+       ],
+       [
+        "거래창: Choice 상자 ① 더블클릭 (숫자판 MAX·확인)",
+        60
+       ],
+       [
+        "숫자판: MAX",
+        30
+       ]
+      ]
      },
      {
       "scroll": 0,
@@ -4813,6 +4867,46 @@
         "radius": 0,
         "offset_x": 0,
         "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_Choice상자1.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_Choice상자2.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_A잠금.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_A거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
        }
       ],
       "use_click_at": false,
@@ -4827,7 +4921,21 @@
       "fallback_use_walk": false,
       "fallback_times": 2,
       "max_fires": 10,
-      "lap_only": true
+      "lap_only": true,
+      "quiet_after": [
+       [
+        "받는 창(B): 거래 신청 → 수락",
+        60
+       ],
+       [
+        "거래창: Choice 상자 ① 더블클릭 (숫자판 MAX·확인)",
+        60
+       ],
+       [
+        "숫자판: MAX",
+        30
+       ]
+      ]
      },
      {
       "scroll": 0,
