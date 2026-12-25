@@ -513,7 +513,7 @@
       "before_rule": "소지품: 다이아 끝 → 소지품 닫기",
       "no_confirm": true,
       "skip_count": [
-       "소지품: 다이아 선택됨 → 사용",
+       "소지품: 30000 다이아 아이템 선택",
        4
       ]
      },
@@ -577,7 +577,7 @@
       "before_rule": "소지품: 다이아 끝 → 소지품 닫기",
       "no_confirm": true,
       "skip_count": [
-       "소지품: 다이아 선택됨 → 사용",
+       "소지품: 30000 다이아 아이템 선택",
        4
       ]
      },
@@ -676,9 +676,87 @@
       "after_gap": 1.0,
       "before_rule": "소지품: 다이아 끝 → 소지품 닫기",
       "skip_count": [
-       "소지품: 다이아 선택됨 → 사용",
+       "소지품: 30000 다이아 아이템 선택",
        4
       ]
+     },
+     {
+      "scroll": 0,
+      "unless": [
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 1,
+      "memo": "소지품: 다이아 끝 → 소지품 닫기",
+      "when": {
+       "image": "마_인벤.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        552,
+        344,
+        633,
+        419
+       ]
+      },
+      "target": {
+       "image": "마_소지품버튼.png",
+       "threshold": 0.75,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        552,
+        32,
+        814,
+        91
+       ]
+      },
+      "cooldown": 2.0,
+      "after_rule": "소지품: 30000 다이아 아이템 선택",
+      "after_gap": 1.5,
+      "before_rule": "소지품: 다이아 끝 → 소지품 닫기",
+      "need_count": [
+       "소지품: 30000 다이아 아이템 선택",
+       4
+      ],
+      "no_confirm": true
      },
      {
       "scroll": 0,
@@ -749,13 +827,78 @@
        ]
       },
       "cooldown": 2.0,
-      "after_rule": "소지품: 다이아 선택됨 → 사용",
-      "after_gap": 1.2,
+      "after_rule": "소지품: 다이아 끝 → 소지품 닫기",
+      "after_gap": 2.0,
       "before_rule": "소지품: 다이아 끝 → 소지품 닫기",
       "need_count": [
-       "소지품: 다이아 선택됨 → 사용",
+       "소지품: 30000 다이아 아이템 선택",
        4
       ]
+     },
+     {
+      "scroll": 0,
+      "unless": [
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
+      "max_fires": 1,
+      "memo": "소지품: 다이아 끝 → 소지품 닫기",
+      "when": {
+       "image": "마_소지품버튼.png",
+       "threshold": 0.75,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        552,
+        32,
+        814,
+        91
+       ]
+      },
+      "target": null,
+      "cooldown": 2.0,
+      "after_rule": "소지품: 30000 다이아 아이템 선택",
+      "after_gap": 3.0,
+      "before_rule": "소지품: 다이아 끝 → 소지품 닫기",
+      "need_count": [
+       "소지품: 30000 다이아 아이템 선택",
+       4
+      ],
+      "no_confirm": true
      },
      {
       "scroll": 0,

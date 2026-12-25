@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "238"
+APP_VERSION = "239"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -952,6 +952,7 @@ def _dist_search_rules(st):
         "when": dict(sp("마_주변탐색.png", 0.72, [0, 250, 90, 480]),
                      scales=[0.75, 0.8, 0.85, 0.9, 0.95, 1.0, 1.05]),
         "target": None, "clicks": 1, "cooldown": 6, "max_fires": 6, "no_confirm": True,
+        "idle_after": 4,       # 먼저 '선택 대상' 탭 목록에서 찾고, 4초 동안 아무것도 못 누르면(목록에 통장 없음) 주변 탐색
         "unless": [sp("마_ewfw목록.png", 0.85, [0, 130, 260, 470]), sp("마_개인거래.png"), sp("마_숫자판MAX.png"),
                    sp("규_대화끝내기.png"), sp("지_지도.png"), sp("마_인벤.png", 0.85, [552, 344, 633, 419]),
                    sp("마_거래링.png"), sp("s2_거래글자.png", 0.75), sp("s2_거래글자2.png", 0.75),
