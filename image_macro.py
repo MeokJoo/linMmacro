@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "254"
+APP_VERSION = "255"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -6594,12 +6594,32 @@ class ImageMacroApp:
         if not (DIST and str(sp.get("image", "")) in RECV_NAME_IMGS) or sp.get("win") == "B" \
                 or len(frame) < 4 or "raw" not in frame[3]:
             return ImageMacroApp._match_raw(sp, tpl, frame)
-        h, w = tpl.shape[:2]
+        h0, w0 = tpl.shape[:2]
         fr = frame
         for _try in range(5):
             p = ImageMacroApp._match_raw(sp, tpl, fr)
             if p is None:
                 return None
+            # 실제로 맞은 크기(큰 글자 화면은 1.25배 등)로 이름 폭을 잡아야 '뒤에 글자 더 있음'을 바르게 봄
+            # (원래 크기로 재면 진짜 통장 '덕후'의 뒷글자를 '덕후xx'의 꼬리로 착각해서 통장을 건너뜀)
+            w, h = w0, h0
+            try:
+                gx0, gy0 = p[0] - frame[1], p[1] - frame[2]
+                best = -1.0
+                for _k in sorted(set([1.0] + [float(v) for v in (sp.get("scales") or [])])):
+                    tw, th = max(4, int(w0 * _k)), max(4, int(h0 * _k))
+                    x0_, y0_ = gx0 - tw // 2 - 3, gy0 - th // 2 - 3
+                    if x0_ < 0 or y0_ < 0:
+                        continue
+                    roi = frame[0][y0_:y0_ + th + 6, x0_:x0_ + tw + 6]
+                    if roi.shape[0] < th or roi.shape[1] < tw:
+                        continue
+                    t_ = tpl if _k == 1.0 else cv2.resize(tpl, (tw, th))
+                    v_ = float(cv2.minMaxLoc(cv2.matchTemplate(roi, t_, cv2.TM_CCOEFF_NORMED))[1])
+                    if v_ > best:
+                        best, w, h = v_, tw, th
+            except Exception:
+                w, h = w0, h0
             if not _name_has_tail(frame[3]["raw"], p[0] - frame[1], p[1] - frame[2], w, h):
                 return p
             # 이 자리는 이름이 더 긴 캐릭터 → 지우고 다시

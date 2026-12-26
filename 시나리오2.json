@@ -1290,7 +1290,7 @@
       },
       "cooldown": 2.0,
       "after_rule": "소지품: 다이아 안 보이면 → 아래로 조금 스크롤 (보이면 더블클릭)",
-      "after_gap": 1.5,
+      "after_gap": 3.5,
       "before_rule": "소지품: 다이아 끝 → 소지품 닫기",
       "no_confirm": true
      },
