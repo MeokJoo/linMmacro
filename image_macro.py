@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "259"
+APP_VERSION = "260"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -4170,9 +4170,18 @@ class ImageMacroApp:
                                 fired_names.add(k)
                                 fired_time[k] = time.perf_counter()
 
-                            _burst("받는 창(B): 잠금", False)     # 받는 창 잠금: 바로 광클
-                            _burst("거래창: A 거래", True)        # A 거래: 켜지면 바로 광클
-                            _burst("받는 창(B): 거래", True)      # 받는 창 거래: 켜지면 바로 광클
+                            _burst("받는 창(B): 잠금", False)     # 받는 창 잠금: 바로 광클 (어두워지면 멈춤)
+                            # 거래 버튼은 누를 때 반짝이는 효과 때문에 밝기로 못 읽음 → 고정 자리를 그냥 번갈아 광클
+                            # (비활성일 때 눌러도 아무 일 없음) A 거래 → 받는 창 거래 × 4바퀴
+                            _pa, _pb = _tp("거래창: A 거래"), _tp("받는 창(B): 거래")
+                            for _ in range(4):
+                                if self.stop_flag.is_set():
+                                    break
+                                self._click(*_pa, 1)
+                                self._click(*_pb, 1)
+                            for _k in ("거래창: A 거래", "받는 창(B): 거래"):
+                                fired_names.add(_k)
+                                fired_time[_k] = time.perf_counter()
                         if r.get("finish"):
                             return "finish"
                         # 배포판 거래 단계(수락·다이아·MAX·확인·잠금·거래)는 클릭 뒤 기다림을 짧게
