@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "247"
+APP_VERSION = "248"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -5014,7 +5014,13 @@ class ImageMacroApp:
                             _back = _nh                  # 다른 창(통장) 누른 뒤엔 게임 창을 다시 앞으로 (ESC가 엉뚱한 창에 안 가게)
                         u.SetForegroundWindow(root)
                         time.sleep(0.12)
-                        if u.GetForegroundWindow() != root:      # 윈도우가 막으면 → 그 자리를 한 번 더 눌러서 활성화
+                        _wr = wintypes.RECT()
+                        _title = bool(u.GetWindowRect(root, ctypes.byref(_wr))) and 0 <= int(y) - _wr.top < 45
+                        if _title:
+                            _title_root = root
+                        if u.GetForegroundWindow() != root and not _title:
+                            # 윈도우가 막으면 → 그 자리를 한 번 더 눌러서 활성화
+                            # (제목줄은 빼고: 제목줄을 두 번 누르면 '더블클릭 = 창 최대화'가 됨)
                             self.ms.position = (x, y)
                             time.sleep(0.05)
                             self.ms.press(mouse.Button.left)
@@ -5032,6 +5038,22 @@ class ImageMacroApp:
             time.sleep(0.06)
             self.ms.release(mouse.Button.left)
             time.sleep(0.08)
+        if DIST and sys.platform == "win32":
+            # 게임 창이 최대화돼 버렸으면(제목줄 더블클릭 등) 바로 원래 크기로
+            try:
+                import ctypes
+                from ctypes import wintypes
+                u = ctypes.windll.user32
+                u.WindowFromPoint.restype = wintypes.HWND
+                u.GetAncestor.restype = wintypes.HWND
+                hw = u.WindowFromPoint(wintypes.POINT(int(x), int(y)))
+                rt = u.GetAncestor(hw, 2) if hw else None
+                if rt and u.IsZoomed(rt):
+                    time.sleep(0.3)
+                    u.ShowWindow(rt, 9)            # SW_RESTORE
+                    time.sleep(0.4)
+            except Exception:
+                pass
         if _back:
             try:
                 import ctypes
@@ -7419,6 +7441,17 @@ class ImageMacroApp:
                 time.sleep(0.3)
             return None
         for attempt in range(3):
+            try:
+                _h = getattr(self, "_new_client_hwnd", None) or getattr(self, "_client_hwnd", None)
+                if _h and sys.platform == "win32":
+                    _u = ctypes.windll.user32
+                    _rt = _u.GetAncestor(_h, 2) or _h
+                    if _u.IsZoomed(_rt):
+                        L("  → 게임 창이 최대화돼 있음 → 원래 크기로 되돌림")
+                        _u.ShowWindow(_rt, 9)        # SW_RESTORE
+                        time.sleep(0.8)
+            except Exception:
+                pass
             rc = self._new_client_rect()
             if not rc:
                 L("해상도 바꾸기: 새 게임 창을 못 찾음")
