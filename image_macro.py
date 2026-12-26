@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "260"
+APP_VERSION = "261"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -4122,14 +4122,18 @@ class ImageMacroApp:
                         log(f"▶ {_memo_show}  클릭 ({cx}, {cy})")
                         if DIST and cx is not None and r["memo"] in _TRADE_FAST:
                             # 잠금·거래 버튼 자리 기억 (A창은 게임 창 기준, 받는 창(B)은 화면 그대로)
-                            if not hasattr(self, "_trade_pos"):
-                                self._trade_pos = {}
+                            self._trade_pos_load()
                             if r.get("win") == "B" or (r.get("target") or r.get("when") or {}).get("win") == "B":
                                 self._trade_pos[r["memo"]] = ("B", int(cx), int(cy))
                             else:
                                 self._trade_pos[r["memo"]] = ("A", int(cx) - frame[1], int(cy) - frame[2])
-                        if DIST and r["memo"] == "거래창: A 잠금" and \
-                                all(k in getattr(self, "_trade_pos", {}) for k in _TRADE_FAST[1:]):
+                            try:      # 다시 켜도(업데이트 후에도) 첫 계정부터 빠르게 → 파일에 저장
+                                with open(os.path.join(BASE_DIR, "거래버튼자리.json"), "w", encoding="utf-8") as _f:
+                                    json.dump({k_: list(v_) for k_, v_ in self._trade_pos.items()}, _f, ensure_ascii=False)
+                            except Exception:
+                                pass
+                        if DIST and r["memo"] == "거래창: A 잠금" and self._trade_pos_load() and \
+                                all(k in self._trade_pos for k in _TRADE_FAST[1:]):
                             # ⚡ A 잠금 누르자마자: 받는 창 잠금 광클 → A 거래 → 받는 창 거래 광클 (기억한 자리, 화면 확인 안 기다림)
                             #   누른 버튼은 비활성화되니 여러 번 눌러도 다음 단계에 영향 없음
                             def _tp(k):
@@ -4174,11 +4178,11 @@ class ImageMacroApp:
                             # 거래 버튼은 누를 때 반짝이는 효과 때문에 밝기로 못 읽음 → 고정 자리를 그냥 번갈아 광클
                             # (비활성일 때 눌러도 아무 일 없음) A 거래 → 받는 창 거래 × 4바퀴
                             _pa, _pb = _tp("거래창: A 거래"), _tp("받는 창(B): 거래")
-                            for _ in range(4):
+                            for _ in range(3):           # 창 바꿀 때마다 시간이 걸리니 같은 창은 두 번씩 몰아서
                                 if self.stop_flag.is_set():
                                     break
-                                self._click(*_pa, 1)
-                                self._click(*_pb, 1)
+                                self._click(*_pa, 2)
+                                self._click(*_pb, 2)
                             for _k in ("거래창: A 거래", "받는 창(B): 거래"):
                                 fired_names.add(_k)
                                 fired_time[_k] = time.perf_counter()
@@ -5701,6 +5705,17 @@ class ImageMacroApp:
             return True
         except Exception:
             return True
+
+    def _trade_pos_load(self):
+        """거래 버튼 자리 (파일에서 한 번 읽음)"""
+        if not hasattr(self, "_trade_pos"):
+            self._trade_pos = {}
+            try:
+                with open(os.path.join(BASE_DIR, "거래버튼자리.json"), encoding="utf-8") as _f:
+                    self._trade_pos = {k: tuple(v) for k, v in json.load(_f).items()}
+            except Exception:
+                pass
+        return True
 
     def _my_root(self):
         """이번 계정 게임 창의 맨 위(최상위) 창 핸들 — 살아 있지 않으면 None"""
