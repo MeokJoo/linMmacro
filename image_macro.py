@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "258"
+APP_VERSION = "259"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -4135,16 +4135,44 @@ class ImageMacroApp:
                             def _tp(k):
                                 v = self._trade_pos[k]
                                 return (v[1] + frame[1], v[2] + frame[2]) if v[0] == "A" else (v[1], v[2])
-                            log("⚡ 잠금 → 잠금 → 거래 → 거래 빠르게 (기억한 버튼 자리 광클)")
-                            for _k, _n in (("받는 창(B): 잠금", 3), ("거래창: A 거래", 2), ("받는 창(B): 거래", 3)):
-                                for _ in range(_n):
+                            log("⚡ 잠금 → 잠금 → 거래 → 거래 빠르게 (버튼이 어두워지면=비활성 바로 다음)")
+
+                            def _lum(pt):
+                                # 버튼 자리 밝기 (켜진 버튼 = 밝음, 누르고 비활성 = 어두움)
+                                try:
+                                    with mss.mss() as _sc:
+                                        _a = np.array(_sc.grab({"left": int(pt[0]) - 14, "top": int(pt[1]) - 6,
+                                                                "width": 28, "height": 12}))
+                                    return float(_a[..., :3].mean())
+                                except Exception:
+                                    return None
+
+                            def _burst(k, need_bright):
+                                pt = _tp(k)
+                                b0 = _lum(pt)
+                                if need_bright and b0 is not None:
+                                    # 아직 비활성(어두움)이면 켜질 때까지 짧게 기다림 (최대 2초)
+                                    end_ = time.perf_counter() + 2.0
+                                    while time.perf_counter() < end_ and not self.stop_flag.is_set():
+                                        bb = _lum(pt)
+                                        if bb is not None and bb > b0 * 1.12:
+                                            b0 = bb
+                                            break
+                                        time.sleep(0.04)
+                                for _ in range(10):          # 광클: 어두워지면(비활성) 바로 멈춤
                                     if self.stop_flag.is_set():
                                         break
-                                    self._click(*_tp(_k), 1)
-                                    time.sleep(0.05)
-                                fired_names.add(_k)
-                                fired_time[_k] = time.perf_counter()
-                                time.sleep(0.1)
+                                    self._click(*pt, 1)
+                                    time.sleep(0.04)
+                                    bb = _lum(pt)
+                                    if b0 is not None and bb is not None and bb < b0 * 0.88:
+                                        break
+                                fired_names.add(k)
+                                fired_time[k] = time.perf_counter()
+
+                            _burst("받는 창(B): 잠금", False)     # 받는 창 잠금: 바로 광클
+                            _burst("거래창: A 거래", True)        # A 거래: 켜지면 바로 광클
+                            _burst("받는 창(B): 거래", True)      # 받는 창 거래: 켜지면 바로 광클
                         if r.get("finish"):
                             return "finish"
                         # 배포판 거래 단계(수락·다이아·MAX·확인·잠금·거래)는 클릭 뒤 기다림을 짧게

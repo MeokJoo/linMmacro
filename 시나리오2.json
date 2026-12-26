@@ -870,7 +870,7 @@
       ]
      },
      {
-      "scroll": -2,
+      "scroll": -4,
       "unless": [
        {
         "image": "마_다이아.png",
@@ -931,7 +931,7 @@
       "fallback_at": null,
       "fallback_use_walk": false,
       "fallback_times": 2,
-      "max_fires": 9,
+      "max_fires": 5,
       "memo": "소지품: 다이아 안 보이면 → 아래로 조금 스크롤 (보이면 더블클릭)",
       "when": {
        "image": "마_인벤.png",
