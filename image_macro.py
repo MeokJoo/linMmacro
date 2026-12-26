@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "249"
+APP_VERSION = "250"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -107,7 +107,8 @@ def lap_transform_steps(steps, geom=True):
             # 노트북 다이아 받는 캐릭터(이름이 흰 글자) → 색 글자 비교 끄고 그 캐릭터 이름 그림으로
             sp["blue_text"] = False
             sp["threshold"] = float(recv.get("threshold", 0.75))
-        if sp.get("image") in ("마_다이아.png", "마_다이아선택.png", "마_사용.png", "마_인벤.png"):
+        if sp.get("dia_scale") and sp.get("image") in ("마_다이아.png", "마_다이아선택.png", "마_사용.png", "마_인벤.png"):
+            # (소지품 30000 다이아 규칙 것만 — 다른 규칙의 '소지품 열려 있으면 안 함' 검사까지 넓히면 엉뚱한 데 맞아서 다 멈춤)
             # 소지품 30000 다이아 사용: 소지품 창은 1배일 수도 1.25배일 수도 → 두 크기 다, 찾는 범위 넉넉히
             sp["scales"] = [1.0, 0.97, 1.03, K, K * 0.97, K * 1.03]
             if sp.get("area"):
@@ -4001,6 +4002,13 @@ class ImageMacroApp:
                                 and sys.platform == "win32":
                             # 이 종료창이 이번 계정 창 것이 아니면(통장 창) → 확인 말고 취소
                             _alive = bool(self._my_root())
+                            if _alive and self._on_my_window(cx, cy) and \
+                                    not any("클라이언트 X" in str(_n) for _n in fired_names):
+                                # 끄기 X를 누른 적이 없는데 종료창이 뜸 = 막힘 풀기 ESC 등으로 잘못 뜬 것 → [취소] (캐릭터 안 끄게)
+                                self._click(int(cx - 178), int(cy), 1)        # 확인 자리에서 왼쪽 = 취소
+                                log("🛡 '게임을 종료하시겠습니까?'가 잘못 뜸(끄기 X 안 눌렀음) → [취소]")
+                                used[rid] = time.perf_counter()
+                                continue
                             if not _alive or not self._on_my_window(cx, cy):
                                 self._fix_recv_exit_dialog(log)
                                 if not _alive:

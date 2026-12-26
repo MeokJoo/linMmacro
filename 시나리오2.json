@@ -777,7 +777,8 @@
        "pos": null,
        "radius": 0,
        "offset_x": 0,
-       "offset_y": 0
+       "offset_y": 0,
+       "dia_scale": true
       },
       "target": {
        "image": "마_사용.png",
@@ -791,7 +792,8 @@
         126,
         792,
         354
-       ]
+       ],
+       "dia_scale": true
       },
       "cooldown": 1.2,
       "after_rule": "우편함 끝 → 닫기",
@@ -854,7 +856,8 @@
         126,
         792,
         354
-       ]
+       ],
+       "dia_scale": true
       },
       "click_gap": 0.35,
       "cooldown": 0.6,
@@ -881,7 +884,8 @@
          126,
          792,
          354
-        ]
+        ],
+        "dia_scale": true
        },
        {
         "image": "마_다이아선택.png",
@@ -889,7 +893,8 @@
         "pos": null,
         "radius": 0,
         "offset_x": 0,
-        "offset_y": 0
+        "offset_y": 0,
+        "dia_scale": true
        },
        {
         "image": "규_대화끝내기.png",
@@ -940,7 +945,8 @@
         344,
         633,
         419
-       ]
+       ],
+       "dia_scale": true
       },
       "target": {
        "image": "마_인벤.png",
@@ -954,7 +960,8 @@
         344,
         633,
         419
-       ]
+       ],
+       "dia_scale": true
       },
       "cooldown": 1.0,
       "after_rule": "소지품: 우편함 뒤 → 소지품 열기 (30000 다이아 찾기)",
@@ -1017,7 +1024,8 @@
         344,
         633,
         419
-       ]
+       ],
+       "dia_scale": true
       },
       "target": {
        "image": "마_소지품버튼.png",
@@ -1095,7 +1103,8 @@
         344,
         633,
         419
-       ]
+       ],
+       "dia_scale": true
       },
       "target": {
        "image": "마_인벤.png",
@@ -1109,7 +1118,8 @@
         344,
         633,
         419
-       ]
+       ],
+       "dia_scale": true
       },
       "cooldown": 2.0,
       "after_rule": "소지품: 다이아 끝 → 소지품 닫기",
@@ -1200,7 +1210,8 @@
          126,
          792,
          354
-        ]
+        ],
+        "dia_scale": true
        },
        {
         "image": "마_다이아선택.png",
@@ -1208,7 +1219,8 @@
         "pos": null,
         "radius": 0,
         "offset_x": 0,
-        "offset_y": 0
+        "offset_y": 0,
+        "dia_scale": true
        },
        {
         "image": "규_대화끝내기.png",
@@ -1259,7 +1271,8 @@
         344,
         633,
         419
-       ]
+       ],
+       "dia_scale": true
       },
       "target": {
        "image": "마_소지품버튼.png",
@@ -1296,7 +1309,8 @@
          126,
          792,
          354
-        ]
+        ],
+        "dia_scale": true
        },
        {
         "image": "마_다이아선택.png",
@@ -1304,7 +1318,8 @@
         "pos": null,
         "radius": 0,
         "offset_x": 0,
-        "offset_y": 0
+        "offset_y": 0,
+        "dia_scale": true
        },
        {
         "image": "규_대화끝내기.png",
@@ -1355,7 +1370,8 @@
         344,
         633,
         419
-       ]
+       ],
+       "dia_scale": true
       },
       "target": {
        "image": "마_인벤.png",
@@ -1369,7 +1385,8 @@
         344,
         633,
         419
-       ]
+       ],
+       "dia_scale": true
       },
       "cooldown": 2.0,
       "after_rule": "소지품: 다이아 끝 → 소지품 닫기",
@@ -1391,7 +1408,8 @@
          344,
          633,
          419
-        ]
+        ],
+        "dia_scale": true
        },
        {
         "image": "마_출석보상창.png",
