@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "250"
+APP_VERSION = "251"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -959,8 +959,8 @@ def _dist_search_rules(st):
         "target": None, "clicks": 1, "cooldown": 6, "max_fires": 6, "no_confirm": True,
         "idle_after": 4,       # 먼저 '선택 대상' 탭 목록에서 찾고, 4초 동안 아무것도 못 누르면(목록에 통장 없음) 주변 탐색
         "unless": [sp("마_ewfw목록.png", 0.85, [0, 130, 260, 470]), sp("마_개인거래.png"), sp("마_숫자판MAX.png"),
-                   sp("규_대화끝내기.png"), sp("지_지도.png"), sp("마_인벤.png", 0.85, [552, 344, 633, 419]),
-                   sp("마_ewfw선택됨.png", 0.8)],
+                   sp("규_대화끝내기.png"), sp("지_지도.png"), sp("마_ewfw선택됨.png", 0.8)],
+        "pause_between": ["소지품: 우편함 뒤 → 소지품 열기 (30000 다이아 찾기)", "소지품: 다이아 끝 → 소지품 닫기", 25],
     })
     rules.insert(rules.index(lst), srch)
 
@@ -3835,6 +3835,13 @@ class ImageMacroApp:
                         if r.get("shared_cd") and \
                                 time.perf_counter() - fired_time.get(r["memo"], -1e9) < float(r.get("cooldown", 0)):
                             continue        # 같은 이름 규칙(그림만 다른 것)끼리 쿨타임 같이 씀
+                        if r.get("pause_between"):
+                            # 그림 없이 순서로: A(소지품 열기)를 누른 뒤 B(소지품 닫기)를 누르기 전까지는 쉼 (최대 n초)
+                            _pa, _pb = r["pause_between"][:2]
+                            _pt = float(r["pause_between"][2]) if len(r["pause_between"]) > 2 else 25.0
+                            _ta = fired_time.get(_pa, 0)
+                            if _ta and _ta > fired_time.get(_pb, 0) and time.perf_counter() - _ta < _pt:
+                                continue
                         if r.get("need_count") and \
                                 name_cnt.get(r["need_count"][0], 0) < int(r["need_count"][1]):
                             continue    # 그 규칙이 n번 눌린 뒤에만 (예: 30000 다이아 4개 다 쓴 뒤 소지품 닫기)
