@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "257"
+APP_VERSION = "258"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -963,6 +963,9 @@ def _dist_search_rules(st):
                    sp("마_ewfw선택됨.png", 0.8, [352, 38, 476, 72])],   # 위쪽 '선택된 대상' 이름칸만 (범위 없으면 땅 위 통장 이름에 맞아서 주변 탐색을 안 누름)
     })
     rules.insert(rules.index(lst), srch)
+
+
+_TRADE_FAST = ("거래창: A 잠금", "받는 창(B): 잠금", "거래창: A 거래", "받는 창(B): 거래")
 
 
 def _name_has_tail(raw, cx, cy, w, h):
@@ -4117,6 +4120,31 @@ class ImageMacroApp:
                         elif LAPTOP and lap_info().get("recv", {}).get("name"):
                             _memo_show = _memo_show.replace("ewfw", lap_info()["recv"]["name"])   # 노트북: 받는 캐릭터 이름으로 보이게
                         log(f"▶ {_memo_show}  클릭 ({cx}, {cy})")
+                        if DIST and cx is not None and r["memo"] in _TRADE_FAST:
+                            # 잠금·거래 버튼 자리 기억 (A창은 게임 창 기준, 받는 창(B)은 화면 그대로)
+                            if not hasattr(self, "_trade_pos"):
+                                self._trade_pos = {}
+                            if r.get("win") == "B" or (r.get("target") or r.get("when") or {}).get("win") == "B":
+                                self._trade_pos[r["memo"]] = ("B", int(cx), int(cy))
+                            else:
+                                self._trade_pos[r["memo"]] = ("A", int(cx) - frame[1], int(cy) - frame[2])
+                        if DIST and r["memo"] == "거래창: A 잠금" and \
+                                all(k in getattr(self, "_trade_pos", {}) for k in _TRADE_FAST[1:]):
+                            # ⚡ A 잠금 누르자마자: 받는 창 잠금 광클 → A 거래 → 받는 창 거래 광클 (기억한 자리, 화면 확인 안 기다림)
+                            #   누른 버튼은 비활성화되니 여러 번 눌러도 다음 단계에 영향 없음
+                            def _tp(k):
+                                v = self._trade_pos[k]
+                                return (v[1] + frame[1], v[2] + frame[2]) if v[0] == "A" else (v[1], v[2])
+                            log("⚡ 잠금 → 잠금 → 거래 → 거래 빠르게 (기억한 버튼 자리 광클)")
+                            for _k, _n in (("받는 창(B): 잠금", 3), ("거래창: A 거래", 2), ("받는 창(B): 거래", 3)):
+                                for _ in range(_n):
+                                    if self.stop_flag.is_set():
+                                        break
+                                    self._click(*_tp(_k), 1)
+                                    time.sleep(0.05)
+                                fired_names.add(_k)
+                                fired_time[_k] = time.perf_counter()
+                                time.sleep(0.1)
                         if r.get("finish"):
                             return "finish"
                         # 배포판 거래 단계(수락·다이아·MAX·확인·잠금·거래)는 클릭 뒤 기다림을 짧게
