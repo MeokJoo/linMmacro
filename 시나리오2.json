@@ -867,7 +867,7 @@
       ]
      },
      {
-      "scroll": -3,
+      "scroll": -6,
       "unless": [
        {
         "image": "마_다이아.png",
@@ -926,7 +926,7 @@
       "fallback_at": null,
       "fallback_use_walk": false,
       "fallback_times": 2,
-      "max_fires": 8,
+      "max_fires": 3,
       "memo": "소지품: 다이아 안 보이면 → 아래로 조금 스크롤 (보이면 더블클릭)",
       "when": {
        "image": "마_인벤.png",
@@ -956,9 +956,9 @@
         419
        ]
       },
-      "cooldown": 1.3,
+      "cooldown": 1.0,
       "after_rule": "소지품: 우편함 뒤 → 소지품 열기 (30000 다이아 찾기)",
-      "after_gap": 1.0,
+      "after_gap": 0.8,
       "before_rule": "소지품: 다이아 끝 → 소지품 닫기",
       "skip_count": [
        "소지품: 30000 다이아 아이템 선택",
@@ -1245,6 +1245,102 @@
       "fallback_at": null,
       "fallback_use_walk": false,
       "fallback_times": 2,
+      "max_fires": 1,
+      "memo": "소지품: 다이아 끝 → 소지품 닫기",
+      "when": {
+       "image": "마_인벤.png",
+       "threshold": 0.85,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        552,
+        344,
+        633,
+        419
+       ]
+      },
+      "target": {
+       "image": "마_소지품버튼.png",
+       "threshold": 0.75,
+       "pos": null,
+       "radius": 0,
+       "offset_x": 0,
+       "offset_y": 0,
+       "area": [
+        552,
+        32,
+        814,
+        91
+       ]
+      },
+      "cooldown": 2.0,
+      "after_rule": "소지품: 다이아 안 보이면 → 아래로 조금 스크롤 (보이면 더블클릭)",
+      "after_gap": 1.5,
+      "before_rule": "소지품: 다이아 끝 → 소지품 닫기",
+      "no_confirm": true
+     },
+     {
+      "scroll": 0,
+      "unless": [
+       {
+        "image": "마_다이아.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0,
+        "area": [
+         564,
+         126,
+         792,
+         354
+        ]
+       },
+       {
+        "image": "마_다이아선택.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "규_대화끝내기.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_개인거래.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       },
+       {
+        "image": "마_숫자판MAX.png",
+        "threshold": 0.85,
+        "pos": null,
+        "radius": 0,
+        "offset_x": 0,
+        "offset_y": 0
+       }
+      ],
+      "use_click_at": false,
+      "click_at": null,
+      "hold_key": "",
+      "hold_sec": 1.0,
+      "clicks": 1,
+      "finish": false,
+      "max_tries": 0,
+      "fallback_at": null,
+      "fallback_use_walk": false,
+      "fallback_times": 2,
       "max_fires": 2,
       "memo": "소지품: 다이아 끝 → 소지품 닫기",
       "when": {
@@ -1276,8 +1372,8 @@
        ]
       },
       "cooldown": 2.0,
-      "after_rule": "소지품: 다이아 안 보이면 → 아래로 조금 스크롤 (보이면 더블클릭)",
-      "after_gap": 2.5,
+      "after_rule": "소지품: 다이아 끝 → 소지품 닫기",
+      "after_gap": 2.0,
       "before_rule": "소지품: 다이아 끝 → 소지품 닫기"
      },
      {
