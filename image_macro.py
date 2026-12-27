@@ -45,7 +45,7 @@ DIST = os.path.exists(os.path.join(BASE_DIR, "배포판.txt"))      # 친구 배
 USER_IMG_DIR = os.path.join(BASE_DIR, "내그림")                    # 내 통장 이름 그림 등 (업데이트해도 안 지워짐)
 IMG_DIR = os.path.join(BASE_DIR, "images")
 ACCOUNTS_CSV = os.path.join(BASE_DIR, "accounts.csv")
-APP_VERSION = "261"
+APP_VERSION = "262"
 AUTO_HOLD = 2.5      # AUTO 불빛이 깜빡여도 이 시간 안에 한 번이라도 켜져 보였으면 '켜짐'
 S2_LOG_CSV = os.path.join(BASE_DIR, "시나리오2_기록.csv")
 # 접속기 기준 그림이 '접속기를 화면 왼쪽 위(0,0)에 뒀을 때' 있던 자리 → 접속기를 옮겨도 좌표 클릭이 따라감
@@ -894,6 +894,10 @@ def dist_name_steps(steps):
     steps = _cp.deepcopy(steps)
 
     def fix(sp):
+        if isinstance(sp, dict) and sp.get("image") in RECV_NAME_IMGS and not LAPTOP and not sp.get("scales"):
+            # 보통 글자(1.00배) 계정: 통장 이름 그림이 큰 글자(1.25배)에서 찍혔을 수 있음 → 두 크기 다 찾음
+            # (선택 대상 목록에 통장이 떠도 그림이 커서 못 찾고 주변 탐색만 계속 누르던 것)
+            sp["scales"] = [1.0, 0.8, 0.85, 0.9, 0.95, 1.05, 1.1, 1.18, 1.25]
         if isinstance(sp, dict) and sp.get("image") in deep:
             sp["deep_blue"] = True
             sp["blue_text"] = False
